@@ -82,13 +82,13 @@ def draw_hand(art, kind, transform, asleep):
         art.circle(x,y,2.4,SECOND_RED)
         art.circle(x,y,1.0,(0,0,0,0))
     elif kind == 'hour':
-        stroke([(0,0),(0,-20)],2.6 if asleep else 3.8)
-        stroke([(0,-13),(0,-86)],4.2 if asleep else 8.4)
+        stroke([(0,0),(0,-20)],3.8)
+        stroke([(0,-13),(0,-86)],8.4)
     else:
-        stroke([(0,0),(0,-22)],2.2 if asleep else 3.0)
-        stroke([(0,-18),(0,-126)],6.4 if asleep else 10.0)
+        stroke([(0,0),(0,-22)],3.0)
+        stroke([(0,-18),(0,-126)],10.0)
         # Transparent slot, so the hour hand/dial remains visible underneath.
-        stroke([(0,-23),(0,-121)],2.4 if asleep else 5.0,(0,0,0,0))
+        stroke([(0,-23),(0,-121)],5.0,(0,0,0,0))
 
 
 def draw_hub(art,x,y,asleep):
@@ -227,6 +227,8 @@ def main():
         previews[style].save(ROOT/'artifacts'/f'preview-{style}.png')
     background=Art(390,450,black=True)
     background.save('background.png')
+    # IMG_CLICK uses its explicit w/h for the hit region; no visible overlay.
+    Canvas(1,1).save(OUT/'tap.png')
     for name in ['DATE','STEP','BATTERY','WEATHER_CURRENT','HEART','CAL']:
         make_icon(name).save(f'icons/{name}.png')
     weather_names=['sun','moon','partly-cloudy','cloud','rain','snow','storm','sleet',

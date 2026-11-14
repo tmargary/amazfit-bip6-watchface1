@@ -3,8 +3,11 @@ export const config = {
   layout: 'minimal',
   animation: false,
   secondHand: true,
+  smoothSeconds: true,
   aod: true,
   date: true,
+  shortcuts: true,
+  calendarShortcut: true,
   metrics: ['STEP', 'BATTERY', 'WEATHER_CURRENT']
 }
 

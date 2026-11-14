@@ -10,6 +10,7 @@ The larger 300 px dial leads the design; corner details use 22 px readings,
 26 px date numerals and compact icons. The hollow minute hand and red seconds hand
 scale with the dial. AOD uses the same larger clock geometry.
 Slightly thicker hands and dots, rendered with 4x supersampling, improve visibility.
+AOD hour and minute hands have the same thickness as awake hands, in dim gray.
 Larger corner icons include a calendar beside the month. Padded digit/unit assets
 and taller widgets protect the temperature and other readings from edge clipping.
 
@@ -32,6 +33,18 @@ npm run audit:package
 Change watchface/config.js to select minimal or airy, reorder the three readings,
 or disable date/AOD. HEART and CAL can replace a reading. Rebuild after changes.
 Set secondHand to false to hide the awake seconds hand.
+With shortcuts enabled, tap the steps or weather icon/reading to request its
+native activity/weather screen. Battery uses the native battery action; the
+destination depends on firmware. HEART/CAL substitutions use corresponding
+native actions. These touch areas operate only while awake and need on-watch
+verification. Set shortcuts to false to disable them.
+
+The date now has a tap handler covering calendar icon, month and day. It uses the
+legacy startApp call published in an accepted answer on Zepp's developer forum,
+so no runtime migration is needed. Zepp describes the native screen route as
+internal and firmware-dependent; the handler needs confirmation on your Bip 6.
+Set calendarShortcut to false to disable it. Source and caveat:
+https://github.com/orgs/zepp-health/discussions/161
 This is not on-watch customization. Animation remains available but off by default.
 
 See artifacts/preview-comparison.png for awake (left) and AOD (right). Sample

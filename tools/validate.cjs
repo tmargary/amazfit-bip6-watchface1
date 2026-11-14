@@ -45,14 +45,17 @@ function paddedGlyph(src) {
 }
 
 const widgets=[]
-const types=['IMG','TIME_POINTER','TEXT_IMG','IMG_DATE','IMG_ANIM','WIDGET_DELEGATE']
+const types=['IMG','TIME_POINTER','TEXT_IMG','IMG_DATE','IMG_ANIM','WIDGET_DELEGATE','IMG_CLICK','BUTTON']
 const data={STEP:1,BATTERY:2,WEATHER_CURRENT:3,HEART:4,CAL:5}
 let weatherSnapshot={forecastData:{count:1,data:[{index:0}]},tideData:{count:1,data:[{sunrise:{hour:6,minute:0},sunset:{hour:18,minute:0}}]}}
 const sensorTime={hour:12,minute:0}
 let weatherFailure=false
 let failingWidget=null
 const runtimeLogs=[]
+const launches=[]
+const calendarLauncher={startApp(options){launches.push(JSON.parse(JSON.stringify(options)))}}
 const ctx=vm.createContext({
+  hmApp:calendarLauncher,
   console:{log(...args){runtimeLogs.push(args)}},
   hmUI:{widget:Object.fromEntries(types.map(t=>[t,t])),
     prop:{MORE:'MORE'},
@@ -72,7 +75,7 @@ const ctx=vm.createContext({
   WatchFace(face){ctx.face=face},App(){}
 })
 for(const file of ['app.js','watchface/config.js','watchface/graphics.js','watchface/clock.js','watchface/weather.js',
-  'watchface/metrics.js','watchface/date.js','watchface/animation.js','watchface/index.js']) {
+  'watchface/metrics.js','watchface/date.js','watchface/animation.js','watchface/shortcuts.js','watchface/index.js']) {
   const source=fs.readFileSync(path.join(root,file),'utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'')
   new vm.Script(source,{filename:file}).runInContext(ctx)
 }
@@ -94,6 +97,36 @@ for(const layout of ['minimal','airy']) {
     const condition=widgets.find(w=>w.src && w.src.includes('/weather/'))
     assert.equal(condition.src,'images/analog/weather/partly-cloudy.png')
     assert.equal(condition.show_level,1)
+    const taps=widgets.filter(w=>w.widgetType==='IMG_CLICK')
+    assert.deepEqual(taps.map(w=>w.type),[data.STEP,data.BATTERY,data.WEATHER_CURRENT])
+    assert(taps.every(w=>w.show_level===1 && w.src==='images/analog/tap.png'))
+    const calendar=widgets.find(w=>w.widgetType==='BUTTON')
+    assert.equal(!!calendar,enabled,'Date tap is present only when date is enabled')
+    if(calendar) {
+      assert.equal(calendar.show_level,1)
+      assert.equal(calendar.text,'')
+      assert.equal(calendar.normal_src,'images/analog/tap.png')
+      assert.equal(calendar.press_src,'images/analog/tap.png')
+      assert(calendar.w>=44 && calendar.h>=44)
+      bounds(calendar.x,calendar.y,{w:calendar.w,h:calendar.h})
+      const date=widgets.find(w=>w.widgetType==='IMG_DATE')
+      assert(calendar.x<=date.month_startX && calendar.y<=date.month_startY)
+      assert(calendar.x+calendar.w>=date.month_startX+48)
+      assert(calendar.x+calendar.w>=date.day_startX+45 && calendar.y+calendar.h>=date.day_startY+36)
+      for(const tap of taps) assert(calendar.x+calendar.w<=tap.x || tap.x+tap.w<=calendar.x || calendar.y+calendar.h<=tap.y || tap.y+tap.h<=calendar.y)
+    }
+    for(const tap of taps) {
+      bounds(tap.x,tap.y,{w:tap.w,h:tap.h})
+      assert(tap.w>=44 && tap.h>=44,'Native tap area should be usable')
+      const metric=metrics.find(w=>w.type===tap.type)
+      assert(tap.x<=metric.x && tap.y<=metric.y && tap.x+tap.w>=metric.x+metric.w && tap.y+tap.h>=metric.y+metric.h,'Tap region must cover the full reading')
+    }
+    for(let a=0;a<taps.length;a++) for(let b=a+1;b<taps.length;b++) {
+      const x=taps[a],y=taps[b]
+      assert(x.x+x.w<=y.x || y.x+y.w<=x.x || x.y+x.h<=y.y || y.y+y.h<=x.y,'Tap areas must not overlap')
+    }
+    const overlay=asset('images/analog/tap.png')
+    assert.equal(overlay.pixels[4],0,'Shortcut image must be fully transparent')
     const weather=metrics.find(w=>w.type===data.WEATHER_CURRENT)
     assert.equal(weather.negative_image,'images/analog/minus.png')
     assert(weather.unit_en.endsWith('/celsius.png'))
@@ -107,6 +140,7 @@ for(const layout of ['minimal','airy']) {
         complications.push({x:w.day_startX,y:w.day_startY,w:size.w*2+w.day_space,h:size.h})
       }
     }
+    for(const tap of taps) assert(widgets.indexOf(tap)>widgets.indexOf(metrics.find(w=>w.type===tap.type)),'Shortcuts must be above the readings')
     for(const w of widgets) {
       assert([1,2].includes(w.show_level))
       if(w.src) bounds(w.x,w.y,asset(w.src))
@@ -196,10 +230,22 @@ for(const mode of ['awake','sleep']) {
   assert(Array.from({length:6},(_,x)=>alpha(x,50)).some(a=>a>0),'Hollow minute hand requires an outline')
 }
 // Optional metric substitutions and animation remain supported, normal-display only.
+// AOD differs in luminance, not the hour/minute silhouette or hollow outline.
+for(const kind of ['hour','minute']) {
+  const awake=asset(`images/analog/${kind}-awake.png`)
+  const sleep=asset(`images/analog/${kind}-sleep.png`)
+  assert.equal(awake.w,sleep.w)
+  assert.equal(awake.h,sleep.h)
+  for(let y=0;y<awake.h;y++) for(let x=0;x<awake.w;x++) {
+    const alpha=y*(1+awake.w*4)+1+x*4+3
+    assert.equal(awake.pixels[alpha],sleep.pixels[alpha],`${kind} thickness must match awake and AOD`)
+  }
+}
 widgets.length=0
 vm.runInContext("config.metrics=['STEP','HEART','CAL'];config.animation=true",ctx)
 ctx.face.build()
 assert.deepEqual(widgets.filter(w=>w.widgetType==='TEXT_IMG').map(w=>w.type),[1,4,5])
+assert.deepEqual(widgets.filter(w=>w.widgetType==='IMG_CLICK').map(w=>w.type),[1,4,5])
 const animation=widgets.find(w=>w.widgetType==='IMG_ANIM')
 assert.equal(animation.show_level,1)
 for(let i=0;i<animation.anim_size;i++) asset(`${animation.anim_path}/${animation.anim_prefix}_${i}.${animation.anim_ext}`)
@@ -207,17 +253,42 @@ const preview=asset(manifest.app.icon)
 assert.equal(preview.w,266);assert.equal(preview.h,307)
 // A native failure in optional complications must leave the core clock intact.
 vm.runInContext("config.animation=false;config.date=true;config.aod=true;config.metrics=['STEP','BATTERY','WEATHER_CURRENT']",ctx)
-for(const type of ['TEXT_IMG','IMG_DATE']) {
+for(const type of ['TEXT_IMG','IMG_DATE','IMG_CLICK']) {
   widgets.length=0
   failingWidget=type
   ctx.face.build()
   assert.equal(widgets.filter(w=>w.widgetType==='TIME_POINTER').length,2)
   assert(widgets.some(w=>w.src==='images/analog/dial-awake.png'))
-  assert(runtimeLogs.some(args=>String(args[0]).includes(type==='TEXT_IMG'?'metrics error':'date error')))
+  const failureLabel={TEXT_IMG:'metrics error',IMG_DATE:'date error',IMG_CLICK:'shortcuts error'}[type]
+  assert(runtimeLogs.some(args=>String(args[0]).includes(failureLabel)))
 }
 failingWidget=null
 widgets.length=0
 vm.runInContext('config.secondHand=false',ctx)
 ctx.face.build()
 assert(widgets.filter(w=>w.widgetType==='TIME_POINTER').every(w=>w.second_path===undefined))
+widgets.length=0
+vm.runInContext('config.shortcuts=false',ctx)
+ctx.face.build()
+assert(!widgets.some(w=>w.widgetType==='IMG_CLICK'))
+widgets.length=0
+vm.runInContext('config.shortcuts=true',ctx)
+data.BATTERY=0
+ctx.face.build()
+assert(widgets.some(w=>w.widgetType==='IMG_CLICK' && w.type===0),'Native action zero is a valid enum value')
+data.BATTERY=2
+// Dispatch happens on tap only; native launch failures cannot break the clock.
+assert.equal(launches.length,0,'Calendar must not launch while building the face')
+const calendar=widgets.find(w=>w.widgetType==='BUTTON')
+assert.equal(calendar.click_func(),true)
+assert.deepEqual(launches,[{appid:1,url:'ScheduleCalScreen',native:true}])
+ctx.hmApp={startApp(){throw new Error('Unavailable native screen')}}
+assert.equal(calendar.click_func(),false)
+ctx.hmApp=undefined
+assert.equal(calendar.click_func(),false)
+ctx.hmApp=calendarLauncher
+widgets.length=0
+vm.runInContext('config.calendarShortcut=false',ctx)
+ctx.face.build()
+assert(!widgets.some(w=>w.widgetType==='BUTTON'))
 console.log('PASS: hollow hands, pivots/sweep clearance, icon-only complications, all 29 weather codes, day/night boundaries, resume refresh/fallback, date/units, awake/AOD isolation.')

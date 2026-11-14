@@ -1,5 +1,62 @@
 # Verification — 2026-11-14
 
+## Matching AOD hand thickness, version 0.6.2 — 2026-11-15
+
+- AOD hour/minute blades, connecting stems and hollow minute slot now use the
+  exact awake geometry. AOD retains dim gray coloring and excludes seconds.
+- Added pixel-alpha comparison of awake/AOD hour and minute resources so their
+  silhouettes and outline thickness cannot silently diverge.
+- Native dimensions/pivots, dial, complication layout and shortcuts are unchanged.
+- Regenerated previews and verified identical hour/minute alpha masks; all host
+  checks passed. Zeus build still fails at startup with spawnSync cmd.exe EPERM
+  here, so no 0.6.2 package was produced in this environment. Build/install locally
+  for device confirmation.
+
+## Calendar handler, version 0.6.1 — 2026-11-15
+
+- Deeper research found the exact legacy calendar invocation in the accepted
+  answer at https://github.com/orgs/zepp-health/discussions/161:
+  hmApp.startApp({appid:1,url:'ScheduleCalScreen',native:true}).
+- The earlier conclusion that a newer runtime was necessary was too strong.
+  The legacy startApp method and BUTTON click_func are documented APIs. The
+  native screen route is community-published, not a stable officially supported
+  contract; Zepp's reply explicitly warns that native routes may change.
+- Added a transparent awake-only button over the calendar icon, month and day.
+  It dispatches only on tap, logs unavailable/error cases, and retains the working
+  legacy runtime and other shortcuts. config.calendarShortcut can disable it.
+- Host tests pass for dispatch arguments, no launch during rendering, missing or
+  throwing launcher, tap bounds, AOD exclusion and the disabled flag. No device
+  launch is claimed; installation and a calendar tap on Bip 6 are still needed.
+- Standard zeus build was attempted and failed at startup with the existing
+  spawnSync cmd.exe EPERM environment error. No 0.6.1 package was produced here;
+  build locally and generate a fresh preview QR to test the new handler.
+
+## Native complication shortcuts, version 0.6.0
+
+Device feedback: the user confirms the other shortcuts work on the watch and
+calendar does not. The date currently has no click handler, so calendar is still
+an unimplemented feature, not a verified native-launch failure. Firmware version
+was not supplied. A follow-up check of official watchface data_type/IMG_CLICK
+documentation still found no calendar action; the documented system-calendar
+launcher is in @zos/router (API 3.0), outside this legacy watchface integration.
+
+- Added documented IMG_CLICK native actions for steps/activity, weather and
+  battery; optional HEART/CAL replacements bind their respective actions.
+- Invisible touch areas cover each icon and full reading, are created last,
+  are at least 44 x 44 and do not overlap. ONLY_NORMAL excludes all taps from
+  AOD. Native navigation is used, not JavaScript timers or guessed app IDs.
+- Calendar is incomplete: no supported legacy calendar jump type was verified
+  in the official watch face API. Date remains display-only. The documented
+  SYSTEM_APP_CALENDAR router uses the newer device-app API; this legacy watch
+  face retains its working API 1 runtime selection.
+- Destination availability, actual app launch, swipe interaction and returning
+  to the face require physical Bip 6 validation. Battery may not expose a
+  destination on every firmware. Host checks verify bindings/geometry only.
+- Assets and host checks passed, including enum value zero, invisible overlays,
+  minimum hit-area size, optional-action failure isolation and disabled shortcuts.
+  Zeus startup still fails here with spawnSync cmd.exe EPERM; no 0.6.0 ZAB was
+  produced in this environment. Build locally and generate a fresh preview QR.
+
 ## Temperature headroom and larger icons, version 0.5.5
 
 - User reports a slightly clipped top edge on the on-device Celsius reading.

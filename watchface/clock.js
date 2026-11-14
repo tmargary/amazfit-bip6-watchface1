@@ -1,6 +1,7 @@
 import { image } from './graphics'
+import { createSweepSeconds, supportsSweep } from './seconds'
 
-export function createClock(layout, aod, seconds = true) {
+export function createClock(layout, aod, seconds = true, smooth = true) {
   const level = aod ? hmUI.show_level.ONAL_AOD : hmUI.show_level.ONLY_NORMAL
   const style = aod ? 'sleep' : 'awake'
   image(`images/analog/dial-${style}.png`, layout.dial.x, layout.dial.y, level)
@@ -11,7 +12,8 @@ export function createClock(layout, aod, seconds = true) {
     minute_posX: 6, minute_posY: 132, minute_path: `images/analog/minute-${style}.png`,
     show_level: level
   }
-  if (!aod && seconds) {
+  const sweep = !aod && seconds && smooth && supportsSweep()
+  if (!aod && seconds && !sweep) {
     pointers.second_centerX = layout.center.x
     pointers.second_centerY = layout.center.y
     pointers.second_posX = 3
@@ -19,5 +21,7 @@ export function createClock(layout, aod, seconds = true) {
     pointers.second_path = 'images/analog/second-awake.png'
   }
   hmUI.createWidget(hmUI.widget.TIME_POINTER, pointers)
+  const driver = sweep ? createSweepSeconds(layout) : null
   image(`images/analog/hub-${style}.png`, layout.center.x - 7, layout.center.y - 7, level)
+  return driver
 }

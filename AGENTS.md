@@ -41,7 +41,7 @@ Verified against official documentation on 2026-11-14:
 ## Structure and implementation rules
 
 - watchface/config.js: build-time feature flags, selected layout and metric order.
-- watchface/clock.js, date.js, metrics.js, weather.js, graphics.js, animation.js:
+- watchface/clock.js, date.js, metrics.js, weather.js, shortcuts.js, graphics.js, animation.js:
   separate UI modules.
 - Current design: Still, analog hour/minute hands and 12 dot indices. Default
   minimal layout; airy moves the dial slightly downward. A slim red seconds hand
@@ -98,6 +98,9 @@ Verified against official documentation on 2026-11-14:
   outer width is 10 px with a 5 px transparent slot (2.5 px walls). The red needle
   is 2.2 px wide. Dot radii are 3.6/2.3 px (cardinal/other) awake and 2.8/1.9 px
   in AOD. Preserve at least a two-pixel minute outline awake for legible rotation.
+- AOD hour/minute hands use the exact same stroke widths and hollow silhouette
+  as awake hands (8.4 px hour, 10 px minute with 5 px slot). Only luminance changes;
+  no red seconds hand is drawn in AOD. Host checks compare rendered alpha masks.
 - Clearance tests use circle-to-rectangle distances with a 2 px margin for every
   complication and icon, because corner information can share the dial's vertical
   extent while staying outside the complete hand sweep.
@@ -119,6 +122,33 @@ Verified against official documentation on 2026-11-14:
 - Animation is disabled by default to preserve the minimal design. The optional
   legacy wake animation is below the footer and ONLY_NORMAL.
 - Layout configuration is build-time only. editable=0; there is no on-watch editor.
+- config.shortcuts enables native IMG_CLICK hit regions over each supported
+  metric's icon and entire reading, ONLY_NORMAL and created last. STEP and
+  WEATHER_CURRENT request the native activity/weather destinations; BATTERY,
+  HEART and CAL use their matching documented data types. Exact native app/screen
+  availability and behavior depend on device firmware and need watch testing.
+- Tap regions must cover icons and readings, be at least 44 x 44, and not overlap
+  one another. A fully transparent source PNG preserves the existing design.
+  Keep shortcuts out of AOD and retain the legacy runtime configuration.
+- Calendar has no verified IMG_CLICK data type. On 2026-11-15, deeper research
+  found the exact legacy call in an accepted answer on Zepp's developer forum:
+  hmApp.startApp({appid:1,url:'ScheduleCalScreen',native:true}). startApp and the
+  transparent BUTTON/click_func are documented APIs; the native screen route is
+  community-published, firmware-dependent and explicitly not a stable public
+  routing contract according to Zepp's reply. Do not claim official support or
+  successful launch without device confirmation. Do not invent alternate IDs.
+- config.calendarShortcut controls this isolated date handler. It covers calendar
+  icon/month/day, is ONLY_NORMAL, is created after the date, and dispatches only
+  on tap. Missing/throwing hmApp.startApp is logged and cannot break rendering.
+  The legacy API minimum stays unchanged; no @zos/router import is needed.
+- User device feedback confirms steps/weather/battery work; the newly added
+  calendar handler still requires testing on Bip 6 firmware.
+  https://github.com/orgs/zepp-health/discussions/161
+  https://docs.zepp.com/docs/reference/device-app-api/hmApp/startApp/
+  https://docs.zepp.com/docs/watchface/api/hmUI/widget/BUTTON/
+  https://docs.zepp.com/docs/watchface/api/hmUI/widget/IMG_CLICK/
+  https://docs.zepp.com/docs/watchface/api/hmUI/widget/data_type/
+  https://docs.zepp.com/docs/reference/device-app-api/newAPI/router/launchApp/
 - appId=1000000 is a local placeholder. Obtain a unique developer app ID before
   distribution. Do not publish or claim device validation without hardware testing.
 - Runtime API minimum/compatible are 1.0.0 and target is 1.0.1, matching the

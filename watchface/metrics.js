@@ -4,11 +4,12 @@ import { createWeatherIcon } from './weather'
 export const metricNames = ['STEP', 'BATTERY', 'WEATHER_CURRENT', 'HEART', 'CAL']
 
 export function createMetrics(layout, names) {
+  const refreshers = []
   if (names.length > layout.slots.length) throw new Error('Too many complications')
   names.forEach((name, index) => {
     if (metricNames.indexOf(name) < 0) throw new Error('Unsupported metric: ' + name)
     const slot = layout.slots[index]
-    if (name === 'WEATHER_CURRENT') createWeatherIcon(slot)
+    if (name === 'WEATHER_CURRENT') refreshers.push(createWeatherIcon(slot))
     else image(`images/analog/icons/${name}.png`, slot.iconX, slot.iconY, hmUI.show_level.ONLY_NORMAL)
     const options = {
       x: slot.x, y: slot.y, w: slot.w, h: slot.h,
@@ -27,4 +28,5 @@ export function createMetrics(layout, names) {
     }
     hmUI.createWidget(hmUI.widget.TEXT_IMG, options)
   })
+  return () => refreshers.forEach(refresh => refresh())
 }

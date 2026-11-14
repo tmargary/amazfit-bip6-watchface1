@@ -51,8 +51,5 @@ export function createWeatherIcon(slot) {
     icon.setProperty(hmUI.prop.MORE, { src: `images/analog/weather/${name}.png` })
   }
   refresh()
-  hmUI.createWidget(hmUI.widget.WIDGET_DELEGATE, {
-    resume_call: refresh,
-    show_level: hmUI.show_level.ONLY_NORMAL
-  })
+  return refresh
 }
