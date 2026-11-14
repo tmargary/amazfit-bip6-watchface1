@@ -3,7 +3,7 @@ import { createWeatherIcon } from './weather'
 
 export const metricNames = ['STEP', 'BATTERY', 'WEATHER_CURRENT', 'HEART', 'CAL']
 
-export function createMetrics(layout, names) {
+export function createMetrics(layout, names, ranges = true) {
   const refreshers = []
   if (names.length > layout.slots.length) throw new Error('Too many complications')
   names.forEach((name, index) => {
@@ -27,6 +27,16 @@ export function createMetrics(layout, names) {
       options.unit_en = options.unit_sc = options.unit_tc = 'images/analog/percent.png'
     }
     hmUI.createWidget(hmUI.widget.TEXT_IMG, options)
+    if (ranges && name === 'WEATHER_CURRENT' && slot.rangeLow && slot.rangeHigh) {
+      ;[['WEATHER_LOW', slot.rangeLow], ['WEATHER_HIGH', slot.rangeHigh]].forEach(([type, position]) => {
+        hmUI.createWidget(hmUI.widget.TEXT_IMG, {
+          x: position.x, y: position.y, w: 38, h: 22,
+          type: hmUI.data_type[type], font_array: digitPaths('analog/range'),
+          negative_image: 'images/analog/range-minus.png', h_space: 1,
+          align_h: hmUI.align.CENTER_H, show_level: hmUI.show_level.ONLY_NORMAL
+        })
+      })
+    }
   })
   return () => refreshers.forEach(refresh => refresh())
 }

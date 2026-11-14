@@ -214,15 +214,30 @@ def main():
             hand_preview(preview,'second',216,False)
         draw_hub(preview,195,225,asleep)
         if not asleep:
-            preview.canvas.paste(make_icon('DATE').canvas,42*SCALE,34*SCALE)
-            preview.text('AUG',71,38,12,color=ACCENT)
-            preview.text('14',42,59,26)
-            for name,x,y in [('STEP',42,378),('BATTERY',327,378)]:
+            # Design sample values only; runtime gauges read actual watch sensors.
+            for start,level,color in [(210,14/31,ACCENT),
+                    (120,.867,ICON_COLORS['STEP']),
+                    (30,.75,ICON_COLORS['BATTERY'])]:
+                cx,cy,radius=195,225,166
+                for fraction,ink in [(1,(23,28,32,255)),(level,color)]:
+                    points=[(cx+radius*math.cos(math.radians(start+30*fraction*i/180)),
+                             cy+radius*math.sin(math.radians(start+30*fraction*i/180))) for i in range(181)]
+                    preview.line(points,3,ink)
+            # Forecast range, not fabricated current-temperature progress.
+            for start,color in [(300,(125,189,235,255)),(315,ACCENT)]:
+                preview.line([(195+166*math.cos(math.radians(start+15*i/90)),
+                               225+166*math.sin(math.radians(start+15*i/90))) for i in range(91)],3,color)
+            preview.canvas.paste(make_icon('DATE').canvas,103*SCALE,30*SCALE)
+            preview.text('AUG',50,32,12,color=ACCENT)
+            preview.text('14',50,56,26)
+            for name,x,y in [('STEP',62,358),('BATTERY',307,358)]:
                 preview.canvas.paste(make_icon(name).canvas,x*SCALE,y*SCALE)
-            preview.canvas.paste(make_weather_icon('partly-cloudy').canvas,318*SCALE,31*SCALE)
-            preview.text('8670',42,402,22)
-            preview.text('75%',348,402,22,align='right')
-            preview.text('22°C',348,65,22,align='right')
+            preview.canvas.paste(make_weather_icon('partly-cloudy').canvas,310*SCALE,10*SCALE)
+            preview.text('8670',48,390,22)
+            preview.text('75%',340,390,22,align='right')
+            preview.text('22°C',348,40,22,align='right')
+            preview.text('16',247,70,12)
+            preview.text('26',357,134,12)
         previews[style]=preview.finish()
         previews[style].save(ROOT/'artifacts'/f'preview-{style}.png')
     background=Art(390,450,black=True)
@@ -239,7 +254,7 @@ def main():
     for i,name in enumerate(weather_names):
         weather_sheet.paste(make_weather_icon(name).finish(),i%7*72+22,i//7*64+20)
     weather_sheet.save(ROOT/'artifacts/weather-icons.png')
-    for style,size,w,h in [('metric',22,17,30),('date',26,22,36)]:
+    for style,size,w,h in [('metric',22,17,30),('date',26,22,36),('range',12,10,22)]:
         for i in range(10):
             glyph=Art(w,h)
             rendered=rasterize(str(i),size,INK,SCALE,weight=600)
@@ -247,6 +262,9 @@ def main():
                 raise ValueError(f'Font glyph {i} exceeds {style} cell')
             glyph.canvas.paste(rendered,(w*SCALE-rendered.w)//2,GLYPH_PAD*SCALE)
             glyph.save(f'{style}/{i}.png')
+    range_minus=Art(6,22)
+    range_minus.line([(1,9),(5,9)],1.2,INK)
+    range_minus.save('range-minus.png')
     for i,month in enumerate(['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],1):
         text=Art(48,22)
         text.text(month,0,GLYPH_PAD,12,color=ACCENT)

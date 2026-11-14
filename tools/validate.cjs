@@ -45,10 +45,11 @@ function paddedGlyph(src) {
 }
 
 const widgets=[]
-const types=['IMG','TIME_POINTER','TEXT_IMG','IMG_DATE','IMG_ANIM','WIDGET_DELEGATE','IMG_CLICK','BUTTON']
-const data={STEP:1,BATTERY:2,WEATHER_CURRENT:3,HEART:4,CAL:5}
-let weatherSnapshot={forecastData:{count:1,data:[{index:0}]},tideData:{count:1,data:[{sunrise:{hour:6,minute:0},sunset:{hour:18,minute:0}}]}}
+const types=['IMG','TIME_POINTER','TEXT_IMG','IMG_DATE','IMG_ANIM','WIDGET_DELEGATE','IMG_CLICK','BUTTON','ARC_PROGRESS']
+const data={STEP:1,BATTERY:2,WEATHER_CURRENT:3,HEART:4,CAL:5,WEATHER_LOW:6,WEATHER_HIGH:7}
+let weatherSnapshot={forecastData:{count:1,data:[{index:0,low:16,high:26}]},tideData:{count:1,data:[{sunrise:{hour:6,minute:0},sunset:{hour:18,minute:0}}]}}
 const sensorTime={hour:12,minute:0}
+const stepReading={current:8670,target:10000},batteryReading={current:75}
 let weatherFailure=false
 let failingWidget=null
 const runtimeLogs=[]
@@ -67,14 +68,16 @@ const ctx=vm.createContext({
       widgets.push(widget)
       return {setProperty(prop,values){assert.equal(prop,'MORE');Object.assign(widget,values)}}
     }},
-  hmSensor:{id:{WEATHER:'WEATHER',TIME:'TIME'},createSensor(id){
+  hmSensor:{id:{WEATHER:'WEATHER',TIME:'TIME',STEP:'STEP',BATTERY:'BATTERY'},createSensor(id){
     if(id==='TIME') return sensorTime
+    if(id==='STEP') return stepReading
+    if(id==='BATTERY') return batteryReading
     assert.equal(id,'WEATHER')
     return {getForecastWeather(){if(weatherFailure) throw new Error('Offline');return weatherSnapshot}}
   }},
   WatchFace(face){ctx.face=face},App(){}
 })
-for(const file of ['app.js','watchface/config.js','watchface/graphics.js','watchface/clock.js','watchface/weather.js',
+for(const file of ['app.js','watchface/config.js','watchface/graphics.js','watchface/seconds.js','watchface/clock.js','watchface/weather.js','watchface/gauges.js',
   'watchface/metrics.js','watchface/date.js','watchface/animation.js','watchface/shortcuts.js','watchface/index.js']) {
   const source=fs.readFileSync(path.join(root,file),'utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'')
   new vm.Script(source,{filename:file}).runInContext(ctx)
@@ -85,12 +88,20 @@ for(const layout of ['minimal','airy']) {
     widgets.length=0
     vm.runInContext(`config.layout='${layout}';config.aod=${enabled};config.date=${enabled}`,ctx)
     ctx.face.build()
+    const gauges=widgets.filter(w=>w.widgetType==='ARC_PROGRESS')
+    assert.equal(gauges.length,enabled?9:7)
+    assert.equal(gauges.find(w=>w.color===0xff8471).level,86.7)
+    assert.equal(gauges.find(w=>w.color===0x7ed3a5).level,75)
     assert(!widgets.some(w=>w.widgetType==='IMG_ANIM'),'Default design must stay still')
     const aod=widgets.filter(w=>w.show_level===2)
     assert.equal(aod.length,enabled?3:0)
     assert(aod.every(w=>w.widgetType==='TIME_POINTER'||/analog\/(dial|hub)-sleep\.png$/.test(w.src)))
     assert.equal(widgets.filter(w=>w.widgetType==='IMG_DATE').length,enabled?1:0)
-    const metrics=widgets.filter(w=>w.widgetType==='TEXT_IMG')
+    const allMetrics=widgets.filter(w=>w.widgetType==='TEXT_IMG')
+    const metrics=allMetrics.filter(w=>w.type!==data.WEATHER_LOW && w.type!==data.WEATHER_HIGH)
+    const rangeLabels=allMetrics.filter(w=>w.type===data.WEATHER_LOW || w.type===data.WEATHER_HIGH)
+    assert.deepEqual(rangeLabels.map(w=>w.type),[data.WEATHER_LOW,data.WEATHER_HIGH])
+    assert(rangeLabels.every(w=>w.text===undefined && w.show_level===1),'Forecast range labels must be native/unit-aware bindings')
     assert.deepEqual(metrics.map(w=>w.type),[data.STEP,data.BATTERY,data.WEATHER_CURRENT])
     assert(metrics.every(w=>w.text===undefined && w.show_level===1),'Only awake native data bindings')
     assert(!widgets.some(w=>w.src && w.src.includes('/labels/')),'Complications must use icons, not labels')
@@ -131,7 +142,7 @@ for(const layout of ['minimal','airy']) {
     assert.equal(weather.negative_image,'images/analog/minus.png')
     assert(weather.unit_en.endsWith('/celsius.png'))
     assert(weather.imperial_unit_en.endsWith('/fahrenheit.png'))
-    const complications=metrics.map(w=>({x:w.x,y:w.y,w:w.w,h:w.h}))
+    const complications=allMetrics.map(w=>({x:w.x,y:w.y,w:w.w,h:w.h}))
     for(const w of widgets) {
       if(w.src && /\/(icons|weather)\//.test(w.src)) complications.push({x:w.x,y:w.y,...asset(w.src)})
       if(w.widgetType==='IMG_DATE') {
@@ -141,6 +152,12 @@ for(const layout of ['minimal','airy']) {
       }
     }
     for(const tap of taps) assert(widgets.indexOf(tap)>widgets.indexOf(metrics.find(w=>w.type===tap.type)),'Shortcuts must be above the readings')
+    for(const arc of gauges) for(let angle=arc.start_angle;angle<=arc.end_angle;angle+=0.5) {
+      const x=arc.center_x+arc.radius*Math.cos(angle*Math.PI/180)
+      const y=arc.center_y+arc.radius*Math.sin(angle*Math.PI/180)
+      for(const rect of complications) assert(x<rect.x-1.5 || x>rect.x+rect.w+1.5 ||
+        y<rect.y-1.5 || y>rect.y+rect.h+1.5,'Arc must not cover a reading, date or icon')
+    }
     for(const w of widgets) {
       assert([1,2].includes(w.show_level))
       if(w.src) bounds(w.x,w.y,asset(w.src))
@@ -162,7 +179,7 @@ for(const layout of ['minimal','airy']) {
           assert(icon.y+asset(icon.src).h+2<=w.y,'Weather icon must not cover temperature')
         }
         const digits=w.type===data.STEP?5:3
-        const suffix=w.type===data.WEATHER_CURRENT?asset(w.imperial_unit_en).w+asset(w.negative_image).w:w.type===data.BATTERY?asset(w.unit_en).w:0
+        const suffix=w.type===data.WEATHER_CURRENT?asset(w.imperial_unit_en).w+asset(w.negative_image).w:w.type===data.BATTERY?asset(w.unit_en).w:w.negative_image?asset(w.negative_image).w:0
         assert(digits*asset(w.font_array[0]).w+(digits-1)+suffix<=w.w,'Worst-case reading must fit')
       }
       if(w.widgetType==='IMG_DATE') {
@@ -188,7 +205,7 @@ for(const layout of ['minimal','airy']) {
             const cx=w[hand+'_centerX'],cy=w[hand+'_centerY']
             const nearestX=Math.max(rect.x,Math.min(cx,rect.x+rect.w))
             const nearestY=Math.max(rect.y,Math.min(cy,rect.y+rect.h))
-            assert(Math.hypot(cx-nearestX,cy-nearestY)>radius+2,'Complication intersects full hand sweep')
+            assert(Math.hypot(cx-nearestX,cy-nearestY)>radius+2,`${layout} ${hand}: complication intersects full sweep: ${JSON.stringify(rect)}`)
           }
         }
       }
@@ -291,4 +308,88 @@ widgets.length=0
 vm.runInContext('config.calendarShortcut=false',ctx)
 ctx.face.build()
 assert(!widgets.some(w=>w.widgetType==='BUTTON'))
-console.log('PASS: hollow hands, pivots/sweep clearance, icon-only complications, all 29 weather codes, day/night boundaries, resume refresh/fallback, date/units, awake/AOD isolation.')
+// Real targets, invalid readings, leap years and daily temperature ranges.
+assert.equal(ctx.gaugePercent(8670,10000),86.7)
+assert.equal(ctx.gaugePercent(12000,10000),100)
+for(const value of [null,NaN,-1,Infinity]) assert.equal(ctx.gaugePercent(value,100),0)
+assert.equal(ctx.gaugePercent(50,0),0)
+assert.equal(ctx.monthPercent(new Date(2024,1,29)),100)
+assert.equal(ctx.monthPercent(new Date(2025,1,14)),50)
+assert.equal(ctx.hasWeatherRange(weatherSnapshot),true)
+for(const snapshot of [null,{}, {forecastData:{count:0,data:[]}},
+  {forecastData:{count:1,data:[{low:26,high:16}]}},
+  {forecastData:{count:1,data:[{low:null,high:16}]}}]) assert.equal(ctx.hasWeatherRange(snapshot),false)
+assert.equal(ctx.hasWeatherRange({forecastData:{count:1,data:[{low:-10,high:-10}]}}),true)
+for(const index of [-1,0,1,2]) {
+  const arc=ctx.cornerArc({center:{x:195,y:225}},index)
+  assert.equal(arc.center_x,195);assert.equal(arc.center_y,225)
+  assert.equal(arc.radius,166);assert.equal(arc.end_angle-arc.start_angle,30)
+}
+for(const gauge of widgets.filter(w=>w.widgetType==='ARC_PROGRESS')) {
+  assert.equal(gauge.show_level,1)
+  assert.equal(gauge.radius,166)
+  assert.equal(gauge.center_x,195);assert.equal(gauge.center_y,229,'Arcs must share the active dial center')
+  assert([210,120,30,300,315].includes(gauge.start_angle))
+  assert([15,30].includes(gauge.end_angle-gauge.start_angle))
+  for(let angle=gauge.start_angle;angle<=gauge.end_angle;angle++) {
+    const x=gauge.center_x+gauge.radius*Math.cos(angle*Math.PI/180)
+    const y=gauge.center_y+gauge.radius*Math.sin(angle*Math.PI/180)
+    bounds(x-1.5,y-1.5,{w:3,h:3})
+    // Rounded display and complete hand clearance, including the airy layout.
+    const nearX=Math.min(304,Math.max(86,x)),nearY=Math.min(364,Math.max(86,y))
+    assert(Math.hypot(x-nearX,y-nearY)+1.5<86,'Gauge clipped by rounded screen')
+    for(const cy of [225,229]) assert(Math.hypot(x-195,y-cy)>140,'Gauge intersects hand sweep')
+  }
+}
+// Documented timers are lifecycle-bound, handle zero is valid, no AOD updates.
+let screen='WATCHFACE',nextTimer=0
+const scheduled=new Map()
+ctx.hmSetting={screen_type:{WATCHFACE:'WATCHFACE'},getScreenType(){return screen}}
+ctx.timer={createTimer(delay,repeat,callback,options){
+  assert(options && typeof options==='object')
+  const id=nextTimer++;scheduled.set(id,{delay,repeat,callback});return id
+},stopTimer(id){scheduled.delete(id)}}
+assert.equal(ctx.secondsAngle(150),0.9)
+assert.equal(ctx.secondsAngle(60000),0)
+assert.equal(ctx.secondsAngle(-1),359.994)
+widgets.length=0
+vm.runInContext('config.secondHand=true;config.smoothSeconds=true;config.gauges=true',ctx)
+ctx.face.build()
+assert.equal(scheduled.size,2,'One sweep timer and one slow gauge timer')
+const delegate=widgets.find(w=>w.widgetType==='WIDGET_DELEGATE')
+delegate.resume_call();assert.equal(scheduled.size,2,'Repeated resume must not duplicate timers')
+stepReading.current=14000;batteryReading.current=0
+const gaugeTick=[...scheduled.values()].find(t=>t.repeat===5000).callback
+gaugeTick()
+assert.equal(widgets.find(w=>w.color===0xff8471).level,100)
+assert.equal(widgets.find(w=>w.color===0x7ed3a5).level,0)
+stepReading.target=0;gaugeTick()
+assert.equal(widgets.find(w=>w.color===0xff8471).level,0)
+const coolRange=widgets.find(w=>w.widgetType==='ARC_PROGRESS' && w.start_angle===300 && w.end_angle===315)
+const warmRange=widgets.find(w=>w.widgetType==='ARC_PROGRESS' && w.start_angle===315 && w.end_angle===330)
+assert.equal(coolRange.level,100);assert.equal(warmRange.level,100)
+weatherFailure=true;gaugeTick()
+assert.equal(coolRange.level,0);assert.equal(warmRange.level,0)
+weatherFailure=false;gaugeTick()
+assert.equal(coolRange.level,100);assert.equal(warmRange.level,100)
+assert(widgets.filter(w=>w.widgetType==='TIME_POINTER').every(w=>w.second_path===undefined))
+const sweep=widgets.find(w=>w.src==='images/analog/second-awake.png')
+assert.equal(sweep.pos_x,192);assert.equal(sweep.pos_y,91)
+assert.equal(sweep.center_x,195);assert.equal(sweep.center_y,229)
+const staleCallbacks=[...scheduled.values()].map(t=>t.callback)
+screen='AOD'
+staleCallbacks.forEach(callback=>callback())
+assert.equal(scheduled.size,0)
+delegate.resume_call();assert.equal(scheduled.size,0)
+screen='WATCHFACE'
+delegate.resume_call();assert.equal(scheduled.size,2)
+delegate.pause_call();assert.equal(scheduled.size,0)
+delegate.resume_call();ctx.face.onDestroy();assert.equal(scheduled.size,0)
+staleCallbacks.forEach(callback=>callback());assert.equal(scheduled.size,0)
+widgets.length=0
+vm.runInContext('config.gauges=false',ctx)
+ctx.face.build()
+assert(!widgets.some(w=>w.widgetType==='ARC_PROGRESS'))
+assert(!widgets.some(w=>w.widgetType==='TEXT_IMG' && [data.WEATHER_LOW,data.WEATHER_HIGH].includes(w.type)))
+ctx.face.onDestroy()
+console.log('PASS: concentric arcs, native low/high range labels, real targets, leap years, weather range validity, sweep lifecycle, rounded-screen/hand clearance, shortcuts, all 29 weather codes, date/units and AOD isolation.')

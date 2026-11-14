@@ -6,6 +6,25 @@ the lower corners. A slim red seconds hand with a small counterweight runs only
 when awake. AOD shows only dim hour/minute hands and dots. No default animation.
 The date and readings stay outside the hands' full sweep.
 
+Version 0.8.1 uses short concentric corner arcs: their center matches the clock,
+with a 166 px radius just outside the 150 px dot circle and a 30-degree sweep.
+Orange date shows day / days in the month; coral steps show actual steps / the
+watch's actual goal; green battery shows charge remaining. Weather is a cool-to-warm
+daily temperature range, with native WEATHER_LOW/HIGH numbers at its endpoints and
+the current temperature above. The previous daylight percentage was removed.
+The two-color weather scale is not a progress fill or current-position marker:
+documented legacy WEATHER supplies forecast low/high but no numeric current
+temperature getter for JS. Do not infer the current value from a condition code or
+invent an API. Missing/invalid forecast bounds leave a neutral track. Native weather
+bindings handle temperature units. Missing/invalid goal readings leave an empty
+progress track; no default goal is invented.
+The gauge refreshes on resume and every five seconds while awake, stopping on
+pause, AOD detection and destruction. With timer/screen APIs unavailable, refresh
+is resume-only. Gauges never appear in AOD. Set config.gauges=false to hide them.
+HEART/CAL replacements retain their native numbers without an invented gauge.
+Inspiration: https://developer.apple.com/design/human-interface-guidelines/complications
+Implementation: https://docs.zepp.com/docs/1.0/watchface/api/hmUI/widget/ARC_PROGRESS/
+
 The larger 300 px dial leads the design; corner details use 22 px readings,
 26 px date numerals and compact icons. The hollow minute hand and red seconds hand
 scale with the dial. AOD uses the same larger clock geometry.
@@ -33,6 +52,9 @@ npm run audit:package
 Change watchface/config.js to select minimal or airy, reorder the three readings,
 or disable date/AOD. HEART and CAL can replace a reading. Rebuild after changes.
 Set secondHand to false to hide the awake seconds hand.
+smoothSeconds enables a 50 ms awake-only image-rotation timer when the documented
+timer and screen APIs exist. It stops on pause/AOD detection/destruction; native
+TIME_POINTER seconds remain the fallback. Actual smoothness needs hardware testing.
 With shortcuts enabled, tap the steps or weather icon/reading to request its
 native activity/weather screen. Battery uses the native battery action; the
 destination depends on firmware. HEART/CAL substitutions use corresponding

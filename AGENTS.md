@@ -51,7 +51,7 @@ Verified against official documentation on 2026-11-14:
   real Segoe UI numerals, and subtle coral/green/blue complication icons.
   AOD is monochrome and dim. Keep colors out of AOD and retain the existing
   footprint/pivots when changing stroke weights. The static battery outline is
-  an identifier, not a charge gauge; only the native percentage indicates charge.
+  an identifier; the native percentage and sensor-driven arc indicate charge.
 - Awake details sit outside the full hand sweep in four corners: month/day at
   upper left, temperature at upper right, steps at lower left, battery at lower
   right. Use only icons, not TEMP/STEPS/BATTERY text labels. Heart rate/calories can
@@ -78,8 +78,9 @@ Verified against official documentation on 2026-11-14:
   transparent hollow minute blade. Hub is a circular rim with a dark core. Use
   shared draw_hand/draw_hub geometry for resources and previews. Preserve the
   hollow alpha channel rather than painting the slot black.
-- Seconds use the documented second_* fields on the same native TIME_POINTER
-  widget, never a JS animation/timer. The second pointer asset is 7 x 158 with
+- Seconds use documented IMG rotation with an awake-only 50 ms timer where supported,
+  falling back to documented second_* fields on the native TIME_POINTER widget.
+  The second pointer asset is 7 x 158 with
   pivot (3,138); its sweep must stay clear of the corner complications. Never
   supply second_path or second_* fields to the AOD clock.
 - Current proportions: dot circle diameter 300 px in a 320 x 320 resource,
@@ -162,6 +163,43 @@ Verified against official documentation on 2026-11-14:
   and isolate optional failures so a complication cannot abort the entire face.
 
 ## Installed tools and commands
+
+### Corner gauges (0.8.1)
+
+- watchface/gauges.js owns ONLY_NORMAL ARC_PROGRESS tracks and fills. Preserve
+  the central hand sweep and rounded-screen safe area. No gauges in AOD.
+  User clarified arcs must run alongside the clock circle. They share layout.center,
+  radius 166, 30-degree sweep, starts UL210/UR300/LL120/LR30. No independent circles.
+  Keep tracks dim; keep Python design renders aligned with runtime geometry.
+- STEP uses documented sensor.current / sensor.target, BATTERY sensor.current /100.
+  Invalid values or unavailable targets leave an empty track; never assume a goal.
+- Date shows day / actual month length, including leap years. Weather is now a
+  low-to-high temperature range with native WEATHER_LOW/HIGH TEXT_IMG endpoints.
+  Blue/orange half-arcs form a scale only when forecast low/high are valid; no
+  daylight fill remains. Native current temperature is still above it. There is
+  no documented numeric current-temperature getter in legacy WEATHER and no
+  documented ARC_PROGRESS binding for this ratio. Do not invent a moving marker
+  or estimate current temperature. Preserve Celsius/Fahrenheit handling in native
+  bindings; small range glyphs and minus sign retain transparent guard rows.
+- Refresh on resume and a 5000 ms awake-only timer; stop on pause/AOD detection/destroy.
+  No high-frequency sensor polling. HEART/CAL substitutions have no invented gauge.
+- seconds.js uses documented IMG rotation and a 50 ms awake-only timer for a sweep;
+  preserve native TIME_POINTER seconds fallback and no seconds in AOD. Shared
+  WIDGET_DELEGATE controls seconds, gauges, and weather icon refresh.
+- Official references verified 2026-11-15:
+  https://docs.zepp.com/docs/1.0/watchface/api/hmUI/widget/ARC_PROGRESS/
+  https://docs.zepp.com/docs/watchface/api/hmSensor/sensorId/STEP/
+  https://docs.zepp.com/docs/watchface/api/hmSensor/sensorId/BATTERY/
+  https://docs.zepp.com/docs/watchface/api/hmSensor/sensorId/WEATHER/
+  https://docs.zepp.com/docs/watchface/api/hmUI/widget/TEXT_IMG/
+  https://docs.zepp.com/docs/watchface/api/hmUI/widget/data_type/
+  https://docs.zepp.com/docs/watchface/api/timer/createTimer/
+  https://docs.zepp.com/docs/watchface/api/timer/stopTimer/
+  https://docs.zepp.com/docs/watchface/api/hmSetting/getScreenType/
+  https://docs.zepp.com/docs/watchface/api/hmUI/widget/IMG/
+  https://docs.zepp.com/docs/watchface/api/hmUI/widget/DELEGATE/
+  Design inspiration: https://developer.apple.com/design/human-interface-guidelines/complications
+
 
 Observed: Node 26.13.1, npm 11.20.0, Python 3.14.0; Zeus CLI package 1.10.0,
 with @zeppos/zpm dependency 3.5.0. No separate project SDK is installed.

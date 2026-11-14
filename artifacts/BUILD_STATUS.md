@@ -1,5 +1,41 @@
 # Verification — 2026-11-14
 
+## Concentric arcs and weather range, version 0.8.1 — 2026-11-15
+
+- Replaced independent corner circles with short arcs concentric with the clock:
+  layout.center, radius 166, 30-degree sectors outside the 150 px dot circle.
+- Replaced misleading daylight fill with a blue-to-orange daily low/high range,
+  native WEATHER_LOW/HIGH endpoint numbers, and native current temperature above.
+  The range is a scale, not a current-temperature marker. Legacy WEATHER has no
+  documented numeric current-temperature getter; no inferred field or API is used.
+- Added padded small range numerals/minus, range-aware weather tap bounds and
+  package resource checks. Missing/invalid forecast bounds leave a neutral track.
+- Host checks pass geometry, native unit-aware bindings, range validity, missing
+  data, date/step/battery calculations and lifecycle. Python assets/design renders
+  generated successfully. Hardware validation remains outstanding. A current-position
+  marker is not implemented because no suitable documented getter was found.
+- Zeus build again failed during startup with spawnSync cmd.exe EPERM. No 0.8.1
+  package was produced here. Build locally with npm run build before zeus preview.
+
+## Corner gauges and sweeping seconds, version 0.8.0 — 2026-11-15
+
+- Added four semicircular gauges: actual step-goal completion, battery remaining,
+  day/month length and elapsed daylight. Invalid readings show empty tracks;
+  daylight is empty at night or with missing/ambiguous sunrise/sunset.
+- Revised per user feedback: compact 62 px radius arcs turn diagonally outward
+  toward their respective corners; dim tracks, repositioned date/footer content.
+- Awake-only 5-second gauge updates share lifecycle with 50 ms smooth seconds
+  and weather icon refresh. Native seconds fallback remains when sweep APIs are
+  absent. AOD stays hour/minute hands, dots and hub only.
+- Host validation passes composition, real goal handling, leap-year/month math,
+  daylight boundaries, rounded screen/hand clearance and timer teardown/resume.
+  These are host mocks and design renders, not device validation.
+- Zeus build attempted and failed during startup: spawnSync cmd.exe EPERM in
+  getNodeVersions. See build.log. No new 0.8.0 package was produced here; run
+  npm run build and npm run audit:package in the user's working shell before
+  zeus preview. Check gauge direction, step changes/goal edits, AOD/wake and
+  actual sweep smoothness on Bip 6 firmware.
+
 ## Matching AOD hand thickness, version 0.6.2 — 2026-11-15
 
 - AOD hour/minute blades, connecting stems and hollow minute slot now use the

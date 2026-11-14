@@ -37,12 +37,13 @@ export function createCalendarShortcut(layout) {
 export function shortcutBounds(slot, name) {
   const iconWidth = name === 'WEATHER_CURRENT' ? 30 : 21
   const iconHeight = name === 'WEATHER_CURRENT' ? 26 : 19
-  const x = Math.min(slot.x, slot.iconX)
-  const y = Math.min(slot.y, slot.iconY)
+  const ranges = name === 'WEATHER_CURRENT' ? [slot.rangeLow, slot.rangeHigh].filter(Boolean) : []
+  const x = Math.min(slot.x, slot.iconX, ...ranges.map(p => p.x))
+  const y = Math.min(slot.y, slot.iconY, ...ranges.map(p => p.y))
   return {
     x, y,
-    w: Math.max(slot.x + slot.w, slot.iconX + iconWidth) - x,
-    h: Math.max(slot.y + slot.h, slot.iconY + iconHeight) - y
+    w: Math.max(slot.x + slot.w, slot.iconX + iconWidth, ...ranges.map(p => p.x + 38)) - x,
+    h: Math.max(slot.y + slot.h, slot.iconY + iconHeight, ...ranges.map(p => p.y + 22)) - y
   }
 }
 
