@@ -5,6 +5,7 @@ export const config = {
   secondHand: true,
   smoothSeconds: true,
   gauges: true,
+  nativeWeatherMarker: true,
   curvedDetails: true,
   aod: true,
   date: true,
@@ -27,8 +28,9 @@ export const layouts = {
         curveIcon: { x: 308, y: 319 },
         curveBounds: { x: 268, y: 316, w: 114, h: 102 },
         rangeLow: { x: 348, y: 270 }, rangeHigh: { x: 242, y: 365 } },
-      { x: 146, y: 5, w: 98, h: 30, iconX: 182, iconY: 48, align: 'center',
-        curveIcon: { x: 186, y: 51 }, weatherCurveIcon: { x: 182, y: 48 },
+      { x: 178, y: 52, w: 66, h: 22, iconX: 146, iconY: 50, align: 'left',
+        weatherGroup: { centerX: 195, y: 50, gap: 6 },
+        curveIcon: { x: 186, y: 51 }, weatherCurveIcon: { x: 146, y: 50 },
         curveBounds: { x: 135, y: 4, w: 120, h: 68 },
         rangeLow: { x: 122, y: 38 }, rangeHigh: { x: 230, y: 38 } }
     ]
@@ -46,8 +48,9 @@ export const layouts = {
         curveIcon: { x: 308, y: 323 },
         curveBounds: { x: 268, y: 320, w: 114, h: 102 },
         rangeLow: { x: 348, y: 274 }, rangeHigh: { x: 242, y: 369 } },
-      { x: 146, y: 9, w: 98, h: 30, iconX: 182, iconY: 52, align: 'center',
-        curveIcon: { x: 186, y: 55 }, weatherCurveIcon: { x: 182, y: 52 },
+      { x: 178, y: 56, w: 66, h: 22, iconX: 146, iconY: 54, align: 'left',
+        weatherGroup: { centerX: 195, y: 54, gap: 6 },
+        curveIcon: { x: 186, y: 55 }, weatherCurveIcon: { x: 146, y: 54 },
         curveBounds: { x: 135, y: 8, w: 120, h: 68 },
         rangeLow: { x: 122, y: 42 }, rangeHigh: { x: 230, y: 42 } }
     ]

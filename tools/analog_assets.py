@@ -271,14 +271,19 @@ def main():
             # Forecast range, not fabricated current-temperature progress.
             gradient,left,top=gradient_art(2)
             preview.canvas.paste(gradient.canvas,left*SCALE,top*SCALE)
+            # Illustrative pointer position only: firmware controls its live scale.
+            preview.circle(195,38,4,(0,0,0,255))
+            preview.circle(195,38,2.6,IVORY)
             preview.canvas.paste(make_icon('DATE').canvas,186*SCALE,387*SCALE)
             curved_preview(preview,'AUG14',90)
             for name,x,y in [('STEP',64,319),('BATTERY',308,319)]:
                 preview.canvas.paste(make_icon(name).canvas,x*SCALE,y*SCALE)
-            preview.canvas.paste(make_weather_icon('partly-cloudy').canvas,182*SCALE,48*SCALE)
+            weather_text=rasterize('22°C',15,INK,SCALE,weight=600)
+            weather_left=(390-26-6-weather_text.w/SCALE)/2
+            preview.canvas.paste(make_weather_icon('partly-cloudy').canvas,round(weather_left*SCALE),50*SCALE)
             curved_preview(preview,'8670',135)
             curved_preview(preview,'75%',45)
-            preview.text('22°C',195,7,15,align='center')
+            preview.canvas.paste(weather_text,round((weather_left+32)*SCALE),54*SCALE)
             preview.text('16',141,40,9,color=(96,180,255,255),align='center')
             preview.text('26',249,40,9,color=ACCENT,align='center')
         previews[style]=preview.finish()
@@ -287,6 +292,10 @@ def main():
     background.save('background.png')
     # IMG_CLICK uses its explicit w/h for the hit region; no visible overlay.
     Canvas(1,1).save(OUT/'tap.png')
+    marker=Art(8,196)
+    marker.circle(4,4,4,(0,0,0,255))
+    marker.circle(4,4,2.6,IVORY)
+    marker.save('weather-marker.png')
     separator=Art(4,10)
     separator.line([(3,1),(1,9)],1,(105,115,126,255))
     separator.save('range-separator.png')

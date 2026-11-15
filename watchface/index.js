@@ -5,12 +5,12 @@ import { createMetrics } from './metrics'
 import { createAnimation } from './animation'
 import { createDate } from './date'
 import { createShortcuts, createCalendarShortcut } from './shortcuts'
-import { createGauges } from './gauges'
+import { createGauges, createNativeWeatherMarker } from './gauges'
 import { supportsSweep } from './seconds'
 
 WatchFace({
   onInit() {
-    console.log('[Still 0.11.5] init')
+    console.log('[Still 0.12.0] init')
   },
   build() {
     if (this.secondsDriver) this.secondsDriver.destroy()
@@ -19,15 +19,15 @@ WatchFace({
     this.secondsDriver = null
     this.refreshMetrics = null
     this.refreshDate = null
-    console.log('[Still 0.11.5] build start')
+    console.log('[Still 0.12.0] build start')
     const layout = layouts[config.layout]
     if (!layout) throw new Error('Unknown layout: ' + config.layout)
     image('images/analog/background.png', 0, 0, hmUI.show_level.ONLY_NORMAL)
-    console.log('[Still 0.11.5] creating primary clock')
+    console.log('[Still 0.12.0] creating primary clock')
     this.secondsDriver = createClock(layout, false, config.secondHand, config.smoothSeconds)
-    console.log('[Still 0.11.5] primary clock ready')
+    console.log('[Still 0.12.0] primary clock ready')
     try { if (config.aod) createClock(layout, true) } catch (error) {
-      console.log('[Still 0.11.5] AOD error', error && error.stack || String(error))
+      console.log('[Still 0.12.0] AOD error', error && error.stack || String(error))
     }
     try {
       if (config.gauges) this.gaugesDriver = createGauges(layout, config.metrics, config.date,
@@ -36,24 +36,27 @@ WatchFace({
           if (this.refreshDate) this.refreshDate()
         })
     } catch (error) { console.log('[Still gauges] creation error', String(error)) }
+    try {
+      if (config.gauges && config.nativeWeatherMarker) createNativeWeatherMarker(layout, config.metrics)
+    } catch (error) { console.log('[Still weather] native marker unavailable', String(error)) }
     // Optional data must never prevent the primary clock from rendering.
     try { this.refreshMetrics = createMetrics(layout, config.metrics, config.gauges, config.curvedDetails && config.gauges) } catch (error) {
-      console.log('[Still 0.11.5] metrics error', error && error.stack || String(error))
+      console.log('[Still 0.12.0] metrics error', error && error.stack || String(error))
     }
     try { if (config.date) this.refreshDate = createDate(layout, config.curvedDetails && config.gauges) } catch (error) {
-      console.log('[Still 0.11.5] date error', error && error.stack || String(error))
+      console.log('[Still 0.12.0] date error', error && error.stack || String(error))
     }
     try { if (config.animation) createAnimation() } catch (error) {
-      console.log('[Still 0.11.5] animation error', error && error.stack || String(error))
+      console.log('[Still 0.12.0] animation error', error && error.stack || String(error))
     }
     // Create native hit regions last, above both icons and readings.
     try { if (config.shortcuts) createShortcuts(layout, config.metrics) } catch (error) {
-      console.log('[Still 0.11.5] shortcuts error', error && error.stack || String(error))
+      console.log('[Still 0.12.0] shortcuts error', error && error.stack || String(error))
     }
     try {
       if (config.shortcuts && config.date && config.calendarShortcut) createCalendarShortcut(layout, config.curvedDetails && config.gauges)
     } catch (error) {
-      console.log('[Still 0.11.5] calendar shortcut error', error && error.stack || String(error))
+      console.log('[Still 0.12.0] calendar shortcut error', error && error.stack || String(error))
     }
     const resume = () => {
       if (supportsSweep() && hmSetting.getScreenType() !== hmSetting.screen_type.WATCHFACE) return
@@ -77,7 +80,7 @@ WatchFace({
       show_level: hmUI.show_level.ONLY_NORMAL
     })
     resume()
-    console.log('[Still 0.11.5] build complete')
+    console.log('[Still 0.12.0] build complete')
   },
   onDestroy() {
     if (this.secondsDriver) this.secondsDriver.destroy()

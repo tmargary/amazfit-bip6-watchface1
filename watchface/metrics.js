@@ -1,5 +1,5 @@
 import { digitPaths, image } from './graphics'
-import { createWeatherIcon } from './weather'
+import { createWeatherIcon, createWeatherGroup } from './weather'
 import { createCurvedMetric } from './curved'
 
 export const metricNames = ['STEP', 'BATTERY', 'WEATHER_CURRENT', 'HEART', 'CAL']
@@ -10,9 +10,9 @@ export function createMetrics(layout, names, ranges = true, curved = false) {
   names.forEach((name, index) => {
     if (metricNames.indexOf(name) < 0) throw new Error('Unsupported metric: ' + name)
     const slot = layout.slots[index]
-    if (name === 'WEATHER_CURRENT') refreshers.push(createWeatherIcon(curved && slot.weatherCurveIcon ?
+    if (name === 'WEATHER_CURRENT' && !slot.weatherGroup) refreshers.push(createWeatherIcon(curved && slot.weatherCurveIcon ?
       { ...slot, iconX: slot.weatherCurveIcon.x, iconY: slot.weatherCurveIcon.y } : slot))
-    else image(`images/analog/icons/${name}.png`, curved && slot.curveIcon ? slot.curveIcon.x : slot.iconX,
+    else if (name !== 'WEATHER_CURRENT') image(`images/analog/icons/${name}.png`, curved && slot.curveIcon ? slot.curveIcon.x : slot.iconX,
       curved && slot.curveIcon ? slot.curveIcon.y : slot.iconY, hmUI.show_level.ONLY_NORMAL)
     if (curved && (name === 'STEP' || name === 'BATTERY')) {
       refreshers.push(createCurvedMetric(layout, index, name))
@@ -34,7 +34,8 @@ export function createMetrics(layout, names, ranges = true, curved = false) {
     } else if (name === 'BATTERY') {
       options.unit_en = options.unit_sc = options.unit_tc = 'images/analog/percent.png'
     }
-    hmUI.createWidget(hmUI.widget.TEXT_IMG, options)
+    if (name === 'WEATHER_CURRENT' && slot.weatherGroup) refreshers.push(createWeatherGroup(slot, options))
+    else hmUI.createWidget(hmUI.widget.TEXT_IMG, options)
     if (ranges && name === 'WEATHER_CURRENT' && slot.rangeLow && slot.rangeHigh) {
       if (slot.rangeSeparator) image('images/analog/range-separator.png',
         slot.rangeSeparator.x, slot.rangeSeparator.y, hmUI.show_level.ONLY_NORMAL)

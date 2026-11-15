@@ -45,8 +45,8 @@ export function shortcutBounds(slot, name) {
   const y = Math.min(slot.y, slot.iconY, ...ranges.map(p => p.y), curve ? curve.y : slot.y)
   return {
     x, y,
-    w: Math.max(slot.x + slot.w, slot.iconX + iconWidth, ...ranges.map(p => p.x + 38), curve ? curve.x + curve.w : slot.x) - x,
-    h: Math.max(slot.y + slot.h, slot.iconY + iconHeight, ...ranges.map(p => p.y + 22), curve ? curve.y + curve.h : slot.y) - y
+    w: Math.max(44,Math.max(slot.x + slot.w, slot.iconX + iconWidth, ...ranges.map(p => p.x + 38), curve ? curve.x + curve.w : slot.x) - x),
+    h: Math.max(44,Math.max(slot.y + slot.h, slot.iconY + iconHeight, ...ranges.map(p => p.y + 22), curve ? curve.y + curve.h : slot.y) - y)
   }
 }
 

@@ -43,6 +43,20 @@ export function gradientPosition(layout, index) {
     h: Math.ceil(Math.max(...points.map(point => point.y)) + 4) - y }
 }
 
+export function createNativeWeatherMarker(layout, names) {
+  const index = names.indexOf('WEATHER_CURRENT')
+  if (index < 0 || typeof hmUI.data_type.WEATHER_CURRENT !== 'number') return
+  const arc = cornerArc(layout, index)
+  // Native data binding; its normalization to daily low/high is firmware-defined.
+  hmUI.createWidget(hmUI.widget.IMG_POINTER, {
+    src: 'images/analog/weather-marker.png', x: 4, y: 191,
+    center_x: layout.center.x, center_y: layout.center.y,
+    start_angle: arc.start_angle - 270, end_angle: arc.end_angle - 270,
+    type: hmUI.data_type.WEATHER_CURRENT, invalid_visible: 0,
+    show_level: hmUI.show_level.ONLY_NORMAL
+  })
+}
+
 export function createGauges(layout, names, showDate, onRefresh = () => {}) {
   const sensors = {}
   const read = name => {

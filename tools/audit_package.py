@@ -44,6 +44,7 @@ def audit(filename):
                     required += ['minus.png','range-minus.png','percent.png','celsius.png','fahrenheit.png']
                     required += ['range-low-minus.png','range-high-minus.png','range-separator.png']
                     required += ['weather-celsius.png','weather-fahrenheit.png','weather-minus.png']
+                    required += ['weather-marker.png']
                     required += [f'cap-{name}.png' for name in ('track','DATE','STEP','BATTERY')]
                     required += [f'gradient-{index}.png' for index in range(3)]
                     required += [f'letters/{letter}.png' for letter in sorted(set('JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC'))]

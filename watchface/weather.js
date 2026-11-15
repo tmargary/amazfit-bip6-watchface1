@@ -51,5 +51,28 @@ export function createWeatherIcon(slot) {
     icon.setProperty(hmUI.prop.MORE, { src: `images/analog/weather/${name}.png` })
   }
   refresh()
+  refresh.setPosition = (x, y) => icon.setProperty(hmUI.prop.MORE, { x, y })
+  return refresh
+}
+
+// Measure layout only; the numeric value and unit remain firmware-bound.
+export function createWeatherGroup(slot, options) {
+  const group = slot.weatherGroup
+  const params = { ...options, h: 22, align_h: hmUI.align.LEFT }
+  delete params.w // Documented automatic TEXT_IMG sizing.
+  const reading = hmUI.createWidget(hmUI.widget.TEXT_IMG, params)
+  const refreshIcon = createWeatherIcon(slot)
+  const refresh = () => {
+    refreshIcon()
+    let width = 66 // Fits the full signed three-digit native reading and unit.
+    try {
+      const bounds = reading.getProperty(hmUI.prop.MORE, {})
+      if (bounds && Number.isFinite(bounds.w) && bounds.w >= 33 && bounds.w <= 66) width = bounds.w
+    } catch (_) {} // Some firmware widgets cannot report their size.
+    const left = group.centerX - (26 + group.gap + width) / 2
+    refreshIcon.setPosition(left, group.y)
+    reading.setProperty(hmUI.prop.MORE, { x: left + 26 + group.gap, y: group.y + 2 })
+  }
+  refresh()
   return refresh
 }

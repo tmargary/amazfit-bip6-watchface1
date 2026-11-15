@@ -45,13 +45,14 @@ function paddedGlyph(src) {
 }
 
 const widgets=[]
-const types=['IMG','TIME_POINTER','TEXT_IMG','IMG_DATE','IMG_ANIM','WIDGET_DELEGATE','IMG_CLICK','BUTTON','ARC_PROGRESS']
+const types=['IMG','TIME_POINTER','TEXT_IMG','IMG_DATE','IMG_ANIM','WIDGET_DELEGATE','IMG_CLICK','BUTTON','ARC_PROGRESS','IMG_POINTER']
 const data={STEP:1,BATTERY:2,WEATHER_CURRENT:3,HEART:4,CAL:5,WEATHER_LOW:6,WEATHER_HIGH:7}
 let weatherSnapshot={forecastData:{count:1,data:[{index:0,low:16,high:26}]},tideData:{count:1,data:[{sunrise:{hour:6,minute:0},sunset:{hour:18,minute:0}}]}}
 const sensorTime={hour:12,minute:0}
 const stepReading={current:8670,target:10000},batteryReading={current:75}
 let weatherFailure=false
 let failingWidget=null
+let nativeTemperatureWidth=46,geometryUnavailable=false
 const runtimeLogs=[]
 const launches=[]
 const calendarLauncher={startApp(options){launches.push(JSON.parse(JSON.stringify(options)))}}
@@ -65,8 +66,23 @@ const ctx=vm.createContext({
       assert(types.includes(type),'Undeclared widget type')
       if(type===failingWidget) throw new Error('Simulated native widget failure')
       const widget={...options,widgetType:type}
+      if(type==='TEXT_IMG' && options.w===undefined) {
+        widget.autoWidth=true
+        widget.w=66
+      }
       widgets.push(widget)
-      return {setProperty(prop,values){assert.equal(prop,'MORE');Object.assign(widget,values)}}
+      return {
+        getProperty(prop) {
+          assert.equal(prop,'MORE')
+          if(widget.autoWidth) {
+            widget.w=geometryUnavailable || !Number.isFinite(nativeTemperatureWidth) || nativeTemperatureWidth<33 || nativeTemperatureWidth>66 ? 66 : nativeTemperatureWidth
+            if(geometryUnavailable) throw new Error('Geometry unavailable')
+            return {w:nativeTemperatureWidth,h:widget.h}
+          }
+          return {...widget}
+        },
+        setProperty(prop,values){assert.equal(prop,'MORE');Object.assign(widget,values)}
+      }
     }},
   hmSensor:{id:{WEATHER:'WEATHER',TIME:'TIME',STEP:'STEP',BATTERY:'BATTERY'},createSensor(id){
     if(id==='TIME') return sensorTime
@@ -144,7 +160,10 @@ for(const layout of ['minimal','airy']) {
     const overlay=asset('images/analog/tap.png')
     assert.equal(overlay.pixels[4],0,'Shortcut image must be fully transparent')
     const weather=metrics.find(w=>w.type===data.WEATHER_CURRENT)
-    assert.equal(weather.align_h,1,'Native current temperature must stay center aligned for changing signed values and units')
+    assert.equal(weather.align_h,0,'Native temperature must begin beside the icon inside the centered group')
+    assert(weather.autoWidth,'Native reading must retain documented automatic sizing')
+    assert.equal(condition.x+26+6,weather.x)
+    assert.equal((condition.x+weather.x+weather.w)/2,195,'Icon and native reading form one centered group')
     assert.equal(weather.negative_image,'images/analog/weather-minus.png')
     assert(weather.font_array.every(src=>src.includes('/weather-metric/')))
     assert(weather.unit_en.endsWith('/weather-celsius.png'))
@@ -201,7 +220,7 @@ for(const layout of ['minimal','airy']) {
         }
         const digits=w.type===data.STEP?5:3
         const suffix=w.type===data.WEATHER_CURRENT?asset(w.imperial_unit_en).w+asset(w.negative_image).w:w.type===data.BATTERY?asset(w.unit_en).w:w.negative_image?asset(w.negative_image).w:0
-        assert(digits*asset(w.font_array[0]).w+(digits-1)+suffix<=w.w,'Worst-case reading must fit')
+        assert(digits*asset(w.font_array[0]).w+(digits-1)+suffix<=(w.autoWidth?66:w.w),'Worst-case reading must fit native sizing or the fixed field')
       }
       if(w.widgetType==='IMG_DATE') {
         bounds(w.month_startX,w.month_startY,asset(w.month_en_array[0]))
@@ -424,15 +443,15 @@ ctx.face.onDestroy()
 for(const layoutName of ['minimal','airy']) {
   const layout=vm.runInContext(`layouts.${layoutName}`,ctx)
   const calendarIcon=asset('images/analog/icons/DATE.png'),weatherIcon=asset('images/analog/weather/partly-cloudy.png')
-  assert.equal(layout.date.iconY+calendarIcon.h/2+layout.slots[2].iconY+weatherIcon.h/2,layout.center.y*2+4,'Calendar icon has a four-pixel downward optical offset')
-  assert(Math.abs(layout.date.iconX+calendarIcon.w/2+layout.slots[2].iconX+weatherIcon.w/2-390)<=1,'Top icons must mirror across the display center')
+  assert.equal(layout.date.iconY+calendarIcon.h/2,layout.center.y+170,'Calendar retains its downward optical offset')
+  assert.equal(layout.slots[2].weatherGroup.centerX,layout.center.x,'Weather group centers on the clock')
   const weatherArc=ctx.cornerArc(layout,2)
   for(const [position,angle] of [[layout.slots[2].rangeLow,weatherArc.start_angle],[layout.slots[2].rangeHigh,weatherArc.end_angle]]) {
     const end=ctx.arcPoint(weatherArc,angle)
     const gap=Math.hypot(position.x+19-end.x,position.y+6-end.y)
     assert(gap>=24 && gap<=30,'Low/high labels must clear each top arc end even for signed three-digit values')
   }
-  assert.equal(layout.slots[2].align,'center','Current temperature must remain centered as its digits/units change')
+  assert.equal(layout.slots[2].weatherGroup.gap,6,'Weather group retains a compact icon/text gap')
   for(const index of [-1,0,1,2]) {
     const texts=index===-1?['JAN01','FEB29','MAR31','APR30','MAY31','JUN30','JUL31','AUG14','SEP30','OCT31','NOV30','DEC31']:['0','99999','100%']
     for(const text of texts) {
@@ -488,10 +507,10 @@ const dateTap=widgets.find(w=>w.widgetType==='BUTTON')
 const conditionIcon=widgets.find(w=>w.src && w.src.includes('/weather/'))
 const dateIcon=widgets.find(w=>w.src==='images/analog/icons/DATE.png')
 assert.equal(dateIcon.x+9,195,'Calendar icon centers below the clock')
-assert.equal(conditionIcon.x+13,195,'Weather icon centers above the clock')
-assert.equal(dateIcon.y+8+conditionIcon.y+11,462,'Calendar icon has a four-pixel downward optical offset')
 const poleLayout=vm.runInContext('layouts[config.layout]',ctx)
-assert(poleLayout.center.y-150-(conditionIcon.y+22)>4.6,'Weather icon must clear the top dot marker')
+const dotX=poleLayout.center.x,dotY=poleLayout.center.y-150
+assert(Math.hypot(dotX-Math.max(conditionIcon.x,Math.min(dotX,conditionIcon.x+26)),
+  dotY-Math.max(conditionIcon.y,Math.min(dotY,conditionIcon.y+22)))>4.6,'Grouped weather icon must clear the top dot marker')
 assert(dateIcon.y-(poleLayout.center.y+150)>4.6,'Calendar icon must clear the bottom dot marker')
 const currentTemperature=widgets.find(w=>w.widgetType==='TEXT_IMG' && w.type===data.WEATHER_CURRENT)
 const temperatureAssets=[...currentTemperature.font_array,currentTemperature.unit_en,currentTemperature.imperial_unit_en,currentTemperature.negative_image]
@@ -501,8 +520,15 @@ for(const src of temperatureAssets) {
   for(let y=0;y<png.h;y++) for(let x=0;x<png.w;x++) {
     if(png.pixels[y*(1+png.w*4)+1+x*4+3]) lastInk=Math.max(lastInk,y)
   }
-  assert(conditionIcon.y>=currentTemperature.y+lastInk+2,'Weather icon must not cover native temperature ink')
+  assert(conditionIcon.x+26+6<=currentTemperature.x,'Weather icon must stay beside native temperature ink')
+  assert(currentTemperature.y+lastInk<dotY-3.6,'Native temperature ink must clear the top dot marker')
 }
+const nativeMarker=widgets.find(w=>w.widgetType==='IMG_POINTER')
+assert(nativeMarker && nativeMarker.type===data.WEATHER_CURRENT)
+assert.equal(nativeMarker.start_angle,-9);assert.equal(nativeMarker.end_angle,9)
+assert.equal(nativeMarker.invalid_visible,0);assert.equal(nativeMarker.show_level,1)
+assert.equal(nativeMarker.center_x,195);assert.equal(nativeMarker.center_y,229)
+assert.equal(nativeMarker.y-4,187,'Dot must rotate on the weather arc radius')
 const stepsIcon=widgets.find(w=>w.src==='images/analog/icons/STEP.png')
 const batteryIcon=widgets.find(w=>w.src==='images/analog/icons/BATTERY.png')
 assert.equal(stepsIcon.x+9+batteryIcon.x+9,390)
