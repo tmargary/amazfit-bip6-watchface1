@@ -17,8 +17,12 @@ export function createCurvedDate(layout) {
   }))
   const refresh = () => {
     const positions = curvedGlyphs(layout,-1,curvedDateLabel(new Date()))
-    glyphs.forEach((glyph,i) => glyph.setProperty(hmUI.prop.MORE,
-      positions[i] || { src: 'images/analog/tap.png' }))
+    glyphs.forEach((glyph,i) => glyph.setProperty(hmUI.prop.MORE, {
+      x: 0, y: 0, w: 390, h: 450,
+      pos_x: 0, pos_y: 0, center_x: 0, center_y: 0, angle: 0,
+      src: 'images/analog/tap.png', show_level: hmUI.show_level.ONLY_NORMAL,
+      ...positions[i]
+    }))
   }
   refresh()
   return refresh

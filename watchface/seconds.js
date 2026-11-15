@@ -10,13 +10,14 @@ export function supportsSweep() {
 }
 
 export function createSweepSeconds(layout) {
-  const hand = hmUI.createWidget(hmUI.widget.IMG, {
+  const handOptions = {
     x: 0, y: 0, w: 390, h: 450,
     pos_x: layout.center.x - 3, pos_y: layout.center.y - 138,
     center_x: layout.center.x, center_y: layout.center.y,
     src: 'images/analog/second-awake.png', angle: secondsAngle(Date.now()),
     show_level: hmUI.show_level.ONLY_NORMAL
-  })
+  }
+  const hand = hmUI.createWidget(hmUI.widget.IMG, { ...handOptions })
   let handle = null
   let destroyed = false
   const awake = () => hmSetting.getScreenType() === hmSetting.screen_type.WATCHFACE
@@ -27,7 +28,9 @@ export function createSweepSeconds(layout) {
       timer.stopTimer(oldHandle)
     }
   }
-  const draw = () => hand.setProperty(hmUI.prop.MORE, { angle: secondsAngle(Date.now()) })
+  const draw = () => hand.setProperty(hmUI.prop.MORE, {
+    ...handOptions, angle: secondsAngle(Date.now())
+  })
   const tick = () => {
     if (destroyed || handle === null) return
     try {

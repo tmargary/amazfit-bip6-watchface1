@@ -83,12 +83,14 @@ export function createGauges(layout, names, showDate, onRefresh = () => {}) {
         ...gradientPosition(layout, index), src: 'images/analog/tap.png',
         show_level: hmUI.show_level.ONLY_NORMAL
       })
-      entries.push({ widget, value, gradient: `images/analog/gradient-${index}.png` })
+      entries.push({ widget, value, imageOptions: {
+        ...gradientPosition(layout, index), show_level: hmUI.show_level.ONLY_NORMAL
+      }, gradient: `images/analog/gradient-${index}.png` })
     } else {
       const widget = hmUI.createWidget(hmUI.widget.ARC_PROGRESS, { ...options, color, level: 0 })
       const reverse = index === -1
       const anchor = reverse ? options.end_angle : options.start_angle
-      entries.push({ widget, value, options, color, reverse, start: createCap(anchor),
+      entries.push({ widget, value, options, color, reverse, anchor, start: createCap(anchor),
         end: createCap(anchor), cap: `images/analog/cap-${cap}.png` })
     }
   }
@@ -110,7 +112,8 @@ export function createGauges(layout, names, showDate, onRefresh = () => {}) {
     let level = 0
     try { level = entry.value() } catch (_) {}
       if (entry.gradient) {
-        entry.widget.setProperty(hmUI.prop.MORE, { src: level > 0 ? entry.gradient : 'images/analog/tap.png' })
+        entry.widget.setProperty(hmUI.prop.MORE, { ...entry.imageOptions,
+          src: level > 0 ? entry.gradient : 'images/analog/tap.png' })
       } else {
         const sweep = entry.options.end_angle - entry.options.start_angle
         const angle = entry.reverse ? entry.options.end_angle - sweep * level / 100 :
@@ -121,11 +124,16 @@ export function createGauges(layout, names, showDate, onRefresh = () => {}) {
           entry.widget.setProperty(hmUI.prop.MORE, { ...entry.options, color: entry.color,
             start_angle: level > 0 ? angle : entry.options.start_angle,
             level: level > 0 ? 100 : 0 })
-        } else entry.widget.setProperty(hmUI.prop.MORE, { level })
+        } else entry.widget.setProperty(hmUI.prop.MORE, {
+          ...entry.options, color: entry.color, level
+        })
         const point = arcPoint(entry.options, angle)
         const src = level > 0 ? entry.cap : 'images/analog/cap-track.png'
-        entry.start.setProperty(hmUI.prop.MORE, { src })
-        entry.end.setProperty(hmUI.prop.MORE, { x: point.x - 3, y: point.y - 3, src })
+        const anchor = arcPoint(entry.options, entry.anchor)
+        entry.start.setProperty(hmUI.prop.MORE, { x: anchor.x - 3, y: anchor.y - 3,
+          src, show_level: hmUI.show_level.ONLY_NORMAL })
+        entry.end.setProperty(hmUI.prop.MORE, { x: point.x - 3, y: point.y - 3,
+          src, show_level: hmUI.show_level.ONLY_NORMAL })
       }
     })
     try { onRefresh() } catch (error) { console.log('[Still details] refresh error', String(error)) }

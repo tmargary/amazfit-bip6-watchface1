@@ -33,10 +33,11 @@ export function selectWeatherIcon(snapshot, time) {
 }
 
 export function createWeatherIcon(slot) {
-  const icon = hmUI.createWidget(hmUI.widget.IMG, {
+  const iconOptions = {
     x: slot.iconX, y: slot.iconY,
     src: 'images/analog/weather/unknown.png', show_level: hmUI.show_level.ONLY_NORMAL
-  })
+  }
+  const icon = hmUI.createWidget(hmUI.widget.IMG, { ...iconOptions })
   let weather, time
   const refresh = () => {
     let name = 'unknown'
@@ -48,10 +49,15 @@ export function createWeatherIcon(slot) {
     } catch (_) {
       // Unavailable sensors or absent weather never turn into fabricated sunshine.
     }
-    icon.setProperty(hmUI.prop.MORE, { src: `images/analog/weather/${name}.png` })
+    iconOptions.src = `images/analog/weather/${name}.png`
+    icon.setProperty(hmUI.prop.MORE, { ...iconOptions })
   }
   refresh()
-  refresh.setPosition = (x, y) => icon.setProperty(hmUI.prop.MORE, { x, y })
+  refresh.setPosition = (x, y) => {
+    iconOptions.x = x
+    iconOptions.y = y
+    icon.setProperty(hmUI.prop.MORE, { ...iconOptions })
+  }
   return refresh
 }
 
@@ -71,7 +77,8 @@ export function createWeatherGroup(slot, options) {
     } catch (_) {} // Some firmware widgets cannot report their size.
     const left = group.centerX - (26 + group.gap + width) / 2
     refreshIcon.setPosition(left, group.y)
-    reading.setProperty(hmUI.prop.MORE, { x: left + 26 + group.gap + (group.textOffsetX || 0), y: group.y + 1 })
+    reading.setProperty(hmUI.prop.MORE, { ...params,
+      x: left + 26 + group.gap + (group.textOffsetX || 0), y: group.y + 1 })
   }
   refresh()
   return refresh

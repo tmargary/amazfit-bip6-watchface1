@@ -35,8 +35,12 @@ export function createCurvedMetric(layout, index, name) {
       }
     } catch (_) {}
     const glyphs = curvedGlyphs(layout, index, text)
-    images.forEach((image, i) => image.setProperty(hmUI.prop.MORE,
-      glyphs[i] || { src: 'images/analog/tap.png' }))
+    images.forEach((image, i) => image.setProperty(hmUI.prop.MORE, {
+      x: 0, y: 0, w: 390, h: 450,
+      pos_x: 0, pos_y: 0, center_x: 0, center_y: 0, angle: 0,
+      src: 'images/analog/tap.png', show_level: hmUI.show_level.ONLY_NORMAL,
+      ...glyphs[i]
+    }))
   }
   refresh()
   return refresh
