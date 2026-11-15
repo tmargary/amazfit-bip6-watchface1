@@ -52,7 +52,7 @@ const sensorTime={hour:12,minute:0}
 const stepReading={current:8670,target:10000},batteryReading={current:75}
 let weatherFailure=false
 let failingWidget=null
-let nativeTemperatureWidth=46,geometryUnavailable=false
+let nativeTemperatureWidth=38,geometryUnavailable=false
 const runtimeLogs=[]
 const launches=[]
 const calendarLauncher={startApp(options){launches.push(JSON.parse(JSON.stringify(options)))}}
@@ -68,14 +68,14 @@ const ctx=vm.createContext({
       const widget={...options,widgetType:type}
       if(type==='TEXT_IMG' && options.w===undefined) {
         widget.autoWidth=true
-        widget.w=66
+        widget.w=55
       }
       widgets.push(widget)
       return {
         getProperty(prop) {
           assert.equal(prop,'MORE')
           if(widget.autoWidth) {
-            widget.w=geometryUnavailable || !Number.isFinite(nativeTemperatureWidth) || nativeTemperatureWidth<33 || nativeTemperatureWidth>66 ? 66 : nativeTemperatureWidth
+            widget.w=geometryUnavailable || !Number.isFinite(nativeTemperatureWidth) || nativeTemperatureWidth<27 || nativeTemperatureWidth>55 ? 55 : nativeTemperatureWidth
             if(geometryUnavailable) throw new Error('Geometry unavailable')
             return {w:nativeTemperatureWidth,h:widget.h}
           }
@@ -162,8 +162,8 @@ for(const layout of ['minimal','airy']) {
     const weather=metrics.find(w=>w.type===data.WEATHER_CURRENT)
     assert.equal(weather.align_h,0,'Native temperature must begin beside the icon inside the centered group')
     assert(weather.autoWidth,'Native reading must retain documented automatic sizing')
-    assert.equal(condition.x+26+6,weather.x)
-    assert.equal((condition.x+weather.x+weather.w)/2,195,'Icon and native reading form one centered group')
+    assert.equal(condition.x+26+4,weather.x)
+    assert.equal((condition.x+weather.x+weather.w)/2,194,'Weather text retains its two-pixel left optical offset')
     assert.equal(weather.negative_image,'images/analog/weather-minus.png')
     assert(weather.font_array.every(src=>src.includes('/weather-metric/')))
     assert(weather.unit_en.endsWith('/weather-celsius.png'))
@@ -220,7 +220,7 @@ for(const layout of ['minimal','airy']) {
         }
         const digits=w.type===data.STEP?5:3
         const suffix=w.type===data.WEATHER_CURRENT?asset(w.imperial_unit_en).w+asset(w.negative_image).w:w.type===data.BATTERY?asset(w.unit_en).w:w.negative_image?asset(w.negative_image).w:0
-        assert(digits*asset(w.font_array[0]).w+(digits-1)+suffix<=(w.autoWidth?66:w.w),'Worst-case reading must fit native sizing or the fixed field')
+        assert(digits*asset(w.font_array[0]).w+(digits-1)+suffix<=(w.autoWidth?55:w.w),'Worst-case reading must fit native sizing or the fixed field')
       }
       if(w.widgetType==='IMG_DATE') {
         bounds(w.month_startX,w.month_startY,asset(w.month_en_array[0]))
@@ -520,7 +520,7 @@ for(const src of temperatureAssets) {
   for(let y=0;y<png.h;y++) for(let x=0;x<png.w;x++) {
     if(png.pixels[y*(1+png.w*4)+1+x*4+3]) lastInk=Math.max(lastInk,y)
   }
-  assert(conditionIcon.x+26+6<=currentTemperature.x,'Weather icon must stay beside native temperature ink')
+  assert(conditionIcon.x+26+4<=currentTemperature.x,'Weather icon must stay beside native temperature ink')
   assert(currentTemperature.y+lastInk<dotY-3.6,'Native temperature ink must clear the top dot marker')
 }
 const nativeMarker=widgets.find(w=>w.widgetType==='IMG_POINTER')
@@ -580,4 +580,22 @@ widgets.length=0;ctx.face.build()
 assert.equal(widgets.find(w=>w.widgetType==='ARC_PROGRESS' && w.color===0xff9544).level,0)
 assert(!widgets.some(w=>w.src==='images/analog/cap-DATE.png'),'Unavailable date must not paint progress caps')
 ctx.face.onDestroy();ctx.Date=runtimeDate
+// Center the native-width weather group across sign/digit/unit sizing changes.
+widgets.length=0;ctx.face.build()
+const groupedReading=widgets.find(w=>w.widgetType==='TEXT_IMG' && w.type===data.WEATHER_CURRENT)
+const groupedIcon=widgets.find(w=>w.src && w.src.includes('/weather/'))
+for(const width of [27,38,44,49,55]) {
+  nativeTemperatureWidth=width;ctx.face.refreshMetrics()
+  assert.equal(groupedReading.w,width)
+  assert.equal(groupedReading.x-groupedIcon.x-26,4)
+  assert.equal((groupedIcon.x+groupedReading.x+groupedReading.w)/2,194)
+  assert.equal(groupedReading.y-groupedIcon.y,1)
+}
+geometryUnavailable=true;ctx.face.refreshMetrics()
+assert.equal(groupedReading.w,55)
+assert.equal((groupedIcon.x+groupedReading.x+groupedReading.w)/2,194)
+geometryUnavailable=false;nativeTemperatureWidth=38;ctx.face.onDestroy()
+widgets.length=0;vm.runInContext('config.nativeWeatherMarker=false',ctx);ctx.face.build()
+assert(!widgets.some(w=>w.widgetType==='IMG_POINTER'))
+ctx.face.onDestroy()
 console.log('PASS: top weather/bottom date, 60% pole arcs/caps, gradient crown/bounds, curved glyphs/taps, native units/fallback, real targets, date rollover, 20 ms sweep lifecycle, rounded-screen/hand/dot clearance and AOD isolation.')

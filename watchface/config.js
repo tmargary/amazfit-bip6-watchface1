@@ -28,9 +28,9 @@ export const layouts = {
         curveIcon: { x: 308, y: 319 },
         curveBounds: { x: 268, y: 316, w: 114, h: 102 },
         rangeLow: { x: 348, y: 270 }, rangeHigh: { x: 242, y: 365 } },
-      { x: 178, y: 52, w: 66, h: 22, iconX: 146, iconY: 50, align: 'left',
-        weatherGroup: { centerX: 195, y: 50, gap: 6 },
-        curveIcon: { x: 186, y: 51 }, weatherCurveIcon: { x: 146, y: 50 },
+      { x: 181.5, y: 51, w: 55, h: 18, iconX: 151.5, iconY: 50, align: 'left',
+        weatherGroup: { centerX: 195, y: 50, gap: 6, textOffsetX: -2 },
+        curveIcon: { x: 186, y: 51 }, weatherCurveIcon: { x: 151.5, y: 50 },
         curveBounds: { x: 135, y: 4, w: 120, h: 68 },
         rangeLow: { x: 122, y: 38 }, rangeHigh: { x: 230, y: 38 } }
     ]
@@ -48,9 +48,9 @@ export const layouts = {
         curveIcon: { x: 308, y: 323 },
         curveBounds: { x: 268, y: 320, w: 114, h: 102 },
         rangeLow: { x: 348, y: 274 }, rangeHigh: { x: 242, y: 369 } },
-      { x: 178, y: 56, w: 66, h: 22, iconX: 146, iconY: 54, align: 'left',
-        weatherGroup: { centerX: 195, y: 54, gap: 6 },
-        curveIcon: { x: 186, y: 55 }, weatherCurveIcon: { x: 146, y: 54 },
+      { x: 181.5, y: 55, w: 55, h: 18, iconX: 151.5, iconY: 54, align: 'left',
+        weatherGroup: { centerX: 195, y: 54, gap: 6, textOffsetX: -2 },
+        curveIcon: { x: 186, y: 55 }, weatherCurveIcon: { x: 151.5, y: 54 },
         curveBounds: { x: 135, y: 8, w: 120, h: 68 },
         rangeLow: { x: 122, y: 42 }, rangeHigh: { x: 230, y: 42 } }
     ]

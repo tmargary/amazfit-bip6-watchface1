@@ -6,18 +6,18 @@ occupy the lower corners. A slim red seconds hand with a small counterweight run
 when awake. AOD shows only dim hour/minute hands and dots. No default animation.
 The date and readings stay outside the hands' full sweep.
 
-Version 0.11.5 uses rounded 6 px concentric arcs sharing the clock's center, with
+Version 0.12.1 uses rounded 6 px concentric arcs sharing the clock's center, with
 a 187 px radius outside the 150 px dot circle. Weather at 12 o'clock and date at
 6 o'clock span 18 degrees, exactly 60% of the 30-degree step/battery side arcs.
 Curved text uses a 207 px radius. This revision moves the arcs 6 px outward and
 uses smaller 15 px main complication readings.
 The calendar icon has a 4 px downward optical adjustment toward its bottom arc.
 The calendar progress fills from left to right. The current temperature uses
-its own 15 px numeric/unit assets; steps, battery and date now match at 15 px.
+its own smaller 12 px numeric/unit assets; steps, battery and date remain 15 px.
 Orange date shows day / days in the month; coral steps show actual steps / the
 watch's actual goal; green battery shows charge remaining. Weather is a cool-to-warm
 daily temperature range, with native WEATHER_LOW/HIGH numbers in its header and
-the current temperature above. The previous daylight percentage was removed.
+the current temperature beside its icon underneath. The previous daylight percentage was removed.
 The supersampled blue-to-orange weather gradient is not a progress fill or current-position marker:
 documented legacy WEATHER supplies forecast low/high but no numeric current
 temperature getter for JS. Do not infer the current value from a condition code or
@@ -71,9 +71,11 @@ and refresh on wake/every five seconds with the gauge lifecycle. Missing values
 clear the previous reading; zero is valid. Set curvedDetails=false for native
 TEXT_IMG fallback. With gauges disabled, native bindings are used automatically.
 Daily low/high sit beyond the two ends of the top weather scale (about
-26 px from their end caps), with current temperature centered above them.
-Center alignment is retained as sign, digit count and units change.
-Weather/calendar icons center inside the top/bottom arcs; activity and battery
+26 px from their end caps). The weather icon and 13 px current reading form a
+single centered group beneath the arc, with a 6 px gap and a raised optical baseline
+alignment. Documented native automatic sizing/getProperty(MORE).w determines
+the group's width when available; a signed three-digit capacity is the fallback.
+The calendar icon centers inside the bottom arc; activity and battery
 retain their side anchors. Enlarged touch regions cover all of them without overlap.
 The date follows the bottom arc as orange month letters and a zero-padded day
 (AUG14), taken from the device's local JavaScript Date and refreshed every five
@@ -86,6 +88,16 @@ no numeric current-temperature getter. Weather values are spatially arranged
 along the arc but are not rotated or bent; that part of the requested design
 cannot be claimed using the verified native widget. Forecast numbers use
 cool/warm glyphs. The step symbol is an original walking figure.
+
+config.nativeWeatherMarker enables a native IMG_POINTER bound directly to
+WEATHER_CURRENT. It uses the same 187 px radius and -9..9 degree top sweep,
+is normal-display only, and requests hiding for invalid native data. The official
+API documents data binding but does not define its daily-low/high normalization.
+Verify the position on Bip 6 firmware before treating it as a calibrated daily
+temperature marker; disable the flag if it does not match. The preview dot is
+illustrative and does not establish device mapping. No JS current-temperature
+getter, guessed numeric value or fabricated percentage is used.
+https://docs.zepp.com/docs/1.0/watchface/api/hmUI/widget/IMG_POINTER/
 With shortcuts enabled, tap the steps or weather icon/reading to request its
 native activity/weather screen. Battery uses the native battery action; the
 destination depends on firmware. HEART/CAL substitutions use corresponding

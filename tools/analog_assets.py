@@ -224,6 +224,26 @@ def curved_preview(art,text,middle):
         cursor+=width+1.25
 
 
+def generate_weather_font():
+    for i in range(10):
+        glyph=Art(10,18)
+        rendered=rasterize(str(i),12,INK,SCALE,weight=600)
+        if rendered.w>10*SCALE or rendered.h>14*SCALE:
+            raise ValueError(f'Weather digit {i} exceeds its cell')
+        glyph.canvas.paste(rendered,(10*SCALE-rendered.w)//2,GLYPH_PAD*SCALE)
+        glyph.save(f'weather-metric/{i}.png')
+    for name,text in [('celsius','°C'),('fahrenheit','°F')]:
+        glyph=Art(17,18)
+        rendered=rasterize(text,12,INK,SCALE,weight=600)
+        if rendered.w>17*SCALE or rendered.h>14*SCALE:
+            raise ValueError(f'Weather unit {name} exceeds its cell')
+        glyph.canvas.paste(rendered,0,GLYPH_PAD*SCALE)
+        glyph.save(f'weather-{name}.png')
+    minus=Art(6,18)
+    minus.line([(1,7.5),(5,7.5)],1.2,INK)
+    minus.save('weather-minus.png')
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     previews = {}
@@ -278,12 +298,12 @@ def main():
             curved_preview(preview,'AUG14',90)
             for name,x,y in [('STEP',64,319),('BATTERY',308,319)]:
                 preview.canvas.paste(make_icon(name).canvas,x*SCALE,y*SCALE)
-            weather_text=rasterize('22°C',15,INK,SCALE,weight=600)
+            weather_text=rasterize('22°C',12,INK,SCALE,weight=600)
             weather_left=(390-26-6-weather_text.w/SCALE)/2
             preview.canvas.paste(make_weather_icon('partly-cloudy').canvas,round(weather_left*SCALE),50*SCALE)
             curved_preview(preview,'8670',135)
             curved_preview(preview,'75%',45)
-            preview.canvas.paste(weather_text,round((weather_left+32)*SCALE),54*SCALE)
+            preview.canvas.paste(weather_text,round((weather_left+30)*SCALE),53*SCALE)
             preview.text('16',141,40,9,color=(96,180,255,255),align='center')
             preview.text('26',249,40,9,color=ACCENT,align='center')
         previews[style]=preview.finish()
@@ -317,7 +337,7 @@ def main():
     for i,name in enumerate(weather_names):
         weather_sheet.paste(make_weather_icon(name).finish(),i%7*72+22,i//7*64+20)
     weather_sheet.save(ROOT/'artifacts/weather-icons.png')
-    for style,size,w,h in [('metric',15,12,22),('weather-metric',15,12,22),('date',15,14,26),('range',9,8,20),
+    for style,size,w,h in [('metric',15,12,22),('date',15,14,26),('range',9,8,20),
                           ('range-low',9,8,20),('range-high',9,8,20)]:
         for i in range(10):
             glyph=Art(w,h)
@@ -355,16 +375,7 @@ def main():
                 raise ValueError(f'Unit {name} exceeds its cell')
             glyph.canvas.paste(rendered,0,GLYPH_PAD*SCALE)
         glyph.save(f'{name}.png')
-    for name,text in [('celsius','°C'),('fahrenheit','°F')]:
-        glyph=Art(21,22)
-        rendered=rasterize(text,15,INK,SCALE,weight=600)
-        if rendered.w>21*SCALE or rendered.h>18*SCALE:
-            raise ValueError(f'Weather unit {name} exceeds its cell')
-        glyph.canvas.paste(rendered,0,GLYPH_PAD*SCALE)
-        glyph.save(f'weather-{name}.png')
-    weather_minus=Art(7,22)
-    weather_minus.line([(1,9),(5,9)],1.3,INK)
-    weather_minus.save('weather-minus.png')
+    generate_weather_font()
     previews['awake'].save(ROOT/'artifacts/preview.png')
     combined=Canvas(820,500,(10,12,12,255))
     combined.paste(previews['awake'],10,25)

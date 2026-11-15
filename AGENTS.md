@@ -166,7 +166,7 @@ Verified against official documentation on 2026-11-14:
 
 ## Installed tools and commands
 
-### Complication gauges and curved details (0.11.5)
+### Complication gauges and curved details (0.12.1)
 
 - watchface/gauges.js owns ONLY_NORMAL ARC_PROGRESS tracks and fills. Preserve
   the central hand sweep and rounded-screen safe area. No gauges in AOD.
@@ -187,18 +187,32 @@ Verified against official documentation on 2026-11-14:
   Keep tracks dim; keep Python design renders aligned with runtime geometry.
 - STEP uses documented sensor.current / sensor.target, BATTERY sensor.current /100.
   Invalid values or unavailable targets leave an empty track; never assume a goal.
-- Current temperature has separate 15 px weather-metric glyphs (12 x 22 cells),
-  21 x 22 Celsius/Fahrenheit unit images and a 7 x 22 minus. Preserve native
+- Current temperature has separate 12 px weather-metric glyphs (10 x 18 cells),
+  17 x 18 Celsius/Fahrenheit unit images and a 6 x 18 minus. Preserve native
   unit switching and signed values; do not shrink the other metric assets for a
   weather-only typography request. Include these resources in the package audit.
 - Date shows day / actual month length, including leap years. Weather is now a
   low-to-high temperature range with native WEATHER_LOW/HIGH TEXT_IMG endpoints.
   A supersampled blue-to-orange gradient forms a scale only when forecast low/high are valid; no
-  daylight fill remains. Native current temperature is still above it. There is
+  daylight fill remains. Native current temperature is grouped with its icon below it. There is
   no documented numeric current-temperature getter in legacy WEATHER and no
-  documented ARC_PROGRESS binding for this ratio. Do not invent a moving marker
+  documented ARC_PROGRESS binding for this ratio. Do not invent a JS value
   or estimate current temperature. Preserve Celsius/Fahrenheit handling in native
   bindings; small range glyphs and minus sign retain transparent guard rows.
+- Weather group uses documented TEXT_IMG automatic width and optional
+  getProperty(hmUI.prop.MORE, {}).w. Center the icon + 6 px gap + native text as
+  one unit; use 55 px capacity if geometry is unsupported. Read geometry only,
+  not an undocumented numeric current-temperature property. Current reading is
+  offset 1 px below the icon top to raise its 12 px ink toward the cloud center.
+- nativeWeatherMarker is a guarded ONLY_NORMAL IMG_POINTER binding to the
+  documented WEATHER_CURRENT data type, invalid_visible=0, start/end=-9/9.
+  Its image pivot is (4,191), dot at (4,4), giving radius 187. Normalization to
+  today's low/high is NOT documented or hardware-verified. Do not claim this
+  native marker is calibrated to those endpoints; preview position is illustrative.
+  User will build/test on Bip 6; the flag can disable the marker if mapping differs.
+  https://docs.zepp.com/docs/1.0/watchface/api/hmUI/widget/IMG_POINTER/
+  https://docs.zepp.com/docs/watchface/api/hmUI/getProperty/
+  https://docs.zepp.com/docs/watchface/api/hmUI/widget/TEXT_IMG/
 - Refresh on resume and a 5000 ms awake-only timer; stop on pause/AOD detection/destroy.
   No high-frequency sensor polling. HEART/CAL substitutions have no invented gauge.
 - curved.js lays out individual STEP/BATTERY/DATE glyphs tangentially on a 207 px radius,
@@ -216,12 +230,13 @@ Verified against official documentation on 2026-11-14:
   the dial with a horizontal native reading; upper/lower pole icons mirror.
   Native weather text stays upright because no curved transform or numeric current
   temperature getter is documented. Default icons use anchors inside
-  their corresponding arcs (calendar 186/387, weather 182/48, steps 64/319,
-  battery 308/319; add 4 to y in airy). Pole icons center on x=195.
+  their corresponding arcs (calendar 186/387, steps 64/319,
+  battery 308/319; add 4 to y in airy). Weather icon/text are centered together
+  beneath the top arc using the native text width, not the icon alone.
   Calendar uses a 4 px downward optical offset relative to the mirrored pole position.
   Daily low/high sit beyond the two weather arc end caps, about 26 px along their
-  respective tangents. Current temperature uses CENTER_H above them so sign,
-  digit count and Celsius/Fahrenheit switching do not shift its anchor.
+  respective tangents. Current temperature stays natively bound within the group
+  as sign, digit count and Celsius/Fahrenheit settings change.
   No header separator is used in this layout.
   The horizontal weather label now matches the top arc tangent without needing
   a text rotation API. Keep the small clearances to the 12/6 o'clock dot markers.

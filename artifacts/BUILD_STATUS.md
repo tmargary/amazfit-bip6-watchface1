@@ -1,5 +1,28 @@
 # Verification — 2026-11-14
 
+## Smaller raised weather text, version 0.12.1 — 2026-11-15
+
+- Reduced current temperature and unit from 13 to 12 px and raised the reading
+  2 px relative to the cloud. Updated automatic-width limits, glyph dimensions,
+  generation/preview source and host-check expectations together.
+- Source changes only, as requested. No asset generation, tests or build run for
+  this revision; the user's build will regenerate the PNGs and design preview.
+
+## Centered weather group and native pointer, version 0.12.0 — 2026-11-15
+
+- Moved condition icon and current temperature together beneath the weather arc.
+  Group centers from native auto-width geometry with a guarded capacity fallback,
+  6 px icon/text gap and optical vertical alignment. Temperature/unit now 13 px;
+  other readings remain 15 px. Preserved native signs and Celsius/Fahrenheit.
+- Added documented IMG_POINTER binding to WEATHER_CURRENT for a native-driven dot
+  on radius 187, normal display only, invalid_visible=0. Daily-low/high scaling
+  is unspecified by the official API and is NOT claimed verified. Preview marker
+  position is illustrative; the user must check actual firmware mapping. The
+  config.nativeWeatherMarker flag disables it if normalization is unsuitable.
+- Quick weather-font regeneration and host checks were run. Full build, preview
+  regeneration and device testing are left to the user as explicitly requested.
+  No successful 0.12.0 package or hardware validation is claimed here.
+
 ## Uniform smaller complication text, version 0.11.5 — 2026-11-15
 
 - Reduced steps, battery and calendar numerals to 15 px, matching the newly
