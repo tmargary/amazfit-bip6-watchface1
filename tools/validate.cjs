@@ -78,18 +78,20 @@ const ctx=vm.createContext({
   WatchFace(face){ctx.face=face},App(){}
 })
 for(const file of ['app.js','watchface/config.js','watchface/graphics.js','watchface/seconds.js','watchface/clock.js','watchface/weather.js','watchface/gauges.js',
-  'watchface/metrics.js','watchface/date.js','watchface/animation.js','watchface/shortcuts.js','watchface/index.js']) {
+  'watchface/curved.js','watchface/metrics.js','watchface/date.js','watchface/animation.js','watchface/shortcuts.js','watchface/index.js']) {
   const source=fs.readFileSync(path.join(root,file),'utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'')
   new vm.Script(source,{filename:file}).runInContext(ctx)
 }
 
+// Exercise the native fallback thoroughly, then test curved default separately.
+vm.runInContext('config.curvedDetails=false',ctx)
 for(const layout of ['minimal','airy']) {
   for(const enabled of [false,true]) {
     widgets.length=0
     vm.runInContext(`config.layout='${layout}';config.aod=${enabled};config.date=${enabled}`,ctx)
     ctx.face.build()
     const gauges=widgets.filter(w=>w.widgetType==='ARC_PROGRESS')
-    assert.equal(gauges.length,enabled?9:7)
+    assert.equal(gauges.length,enabled?7:5)
     assert.equal(gauges.find(w=>w.color===0xff8471).level,86.7)
     assert.equal(gauges.find(w=>w.color===0x7ed3a5).level,75)
     assert(!widgets.some(w=>w.widgetType==='IMG_ANIM'),'Default design must stay still')
@@ -102,6 +104,9 @@ for(const layout of ['minimal','airy']) {
     const rangeLabels=allMetrics.filter(w=>w.type===data.WEATHER_LOW || w.type===data.WEATHER_HIGH)
     assert.deepEqual(rangeLabels.map(w=>w.type),[data.WEATHER_LOW,data.WEATHER_HIGH])
     assert(rangeLabels.every(w=>w.text===undefined && w.show_level===1),'Forecast range labels must be native/unit-aware bindings')
+    assert.equal(rangeLabels[0].y,rangeLabels[1].y,'Low/high flank the centered top arc on a shared baseline')
+    assert(rangeLabels[0].x+rangeLabels[0].w<=rangeLabels[1].x,'Daily range fields must fit full signed values without overlap')
+    assert(!widgets.some(w=>w.src==='images/analog/range-separator.png'),'Curve endpoints no longer use a header divider')
     assert.deepEqual(metrics.map(w=>w.type),[data.STEP,data.BATTERY,data.WEATHER_CURRENT])
     assert(metrics.every(w=>w.text===undefined && w.show_level===1),'Only awake native data bindings')
     assert(!widgets.some(w=>w.src && w.src.includes('/labels/')),'Complications must use icons, not labels')
@@ -123,7 +128,7 @@ for(const layout of ['minimal','airy']) {
       const date=widgets.find(w=>w.widgetType==='IMG_DATE')
       assert(calendar.x<=date.month_startX && calendar.y<=date.month_startY)
       assert(calendar.x+calendar.w>=date.month_startX+48)
-      assert(calendar.x+calendar.w>=date.day_startX+45 && calendar.y+calendar.h>=date.day_startY+36)
+      assert(calendar.x+calendar.w>=date.day_startX+37 && calendar.y+calendar.h>=date.day_startY+30)
       for(const tap of taps) assert(calendar.x+calendar.w<=tap.x || tap.x+tap.w<=calendar.x || calendar.y+calendar.h<=tap.y || tap.y+tap.h<=calendar.y)
     }
     for(const tap of taps) {
@@ -139,9 +144,11 @@ for(const layout of ['minimal','airy']) {
     const overlay=asset('images/analog/tap.png')
     assert.equal(overlay.pixels[4],0,'Shortcut image must be fully transparent')
     const weather=metrics.find(w=>w.type===data.WEATHER_CURRENT)
-    assert.equal(weather.negative_image,'images/analog/minus.png')
-    assert(weather.unit_en.endsWith('/celsius.png'))
-    assert(weather.imperial_unit_en.endsWith('/fahrenheit.png'))
+    assert.equal(weather.align_h,1,'Native current temperature must stay center aligned for changing signed values and units')
+    assert.equal(weather.negative_image,'images/analog/weather-minus.png')
+    assert(weather.font_array.every(src=>src.includes('/weather-metric/')))
+    assert(weather.unit_en.endsWith('/weather-celsius.png'))
+    assert(weather.imperial_unit_en.endsWith('/weather-fahrenheit.png'))
     const complications=allMetrics.map(w=>({x:w.x,y:w.y,w:w.w,h:w.h}))
     for(const w of widgets) {
       if(w.src && /\/(icons|weather)\//.test(w.src)) complications.push({x:w.x,y:w.y,...asset(w.src)})
@@ -152,11 +159,24 @@ for(const layout of ['minimal','airy']) {
       }
     }
     for(const tap of taps) assert(widgets.indexOf(tap)>widgets.indexOf(metrics.find(w=>w.type===tap.type)),'Shortcuts must be above the readings')
+    const arcComplications=complications.map(rect=>{
+      const metric=allMetrics.find(w=>w.x===rect.x && w.y===rect.y)
+      if(!metric) return rect
+      const sources=[...metric.font_array,metric.unit_en,metric.imperial_unit_en,metric.negative_image].filter(Boolean)
+      let top=Infinity,bottom=-1
+      for(const src of sources) {
+        const png=asset(src)
+        for(let y=0;y<png.h;y++) for(let x=0;x<png.w;x++) {
+          if(png.pixels[y*(1+png.w*4)+1+x*4+3]) {top=Math.min(top,y);bottom=Math.max(bottom,y)}
+        }
+      }
+      return {x:rect.x,y:rect.y+top,w:rect.w,h:bottom-top+1}
+    })
     for(const arc of gauges) for(let angle=arc.start_angle;angle<=arc.end_angle;angle+=0.5) {
       const x=arc.center_x+arc.radius*Math.cos(angle*Math.PI/180)
       const y=arc.center_y+arc.radius*Math.sin(angle*Math.PI/180)
-      for(const rect of complications) assert(x<rect.x-1.5 || x>rect.x+rect.w+1.5 ||
-        y<rect.y-1.5 || y>rect.y+rect.h+1.5,'Arc must not cover a reading, date or icon')
+      for(const rect of arcComplications) assert(x<rect.x-3 || x>rect.x+rect.w+3 ||
+        y<rect.y-3 || y>rect.y+rect.h+3,`Arc ${arc.start_angle} at ${angle} covers ${JSON.stringify(rect)}`)
     }
     for(const w of widgets) {
       assert([1,2].includes(w.show_level))
@@ -176,7 +196,8 @@ for(const layout of ['minimal','airy']) {
         if(w.type===data.WEATHER_CURRENT) {
           assert(w.h>=asset(w.unit_en).h && w.h>=asset(w.imperial_unit_en).h,'Temperature must fit both padded units')
           const icon=widgets.find(icon=>icon.src && icon.src.includes('/weather/'))
-          assert(icon.y+asset(icon.src).h+2<=w.y,'Weather icon must not cover temperature')
+          assert(icon.y+asset(icon.src).h+2<=w.y || w.y+w.h+2<=icon.y ||
+            icon.x+asset(icon.src).w+2<=w.x || w.x+w.w+2<=icon.x,'Weather icon must not cover temperature')
         }
         const digits=w.type===data.STEP?5:3
         const suffix=w.type===data.WEATHER_CURRENT?asset(w.imperial_unit_en).w+asset(w.negative_image).w:w.type===data.BATTERY?asset(w.unit_en).w:w.negative_image?asset(w.negative_image).w:0
@@ -187,8 +208,8 @@ for(const layout of ['minimal','airy']) {
         const size=asset(w.day_en_array[0])
         bounds(w.day_startX,w.day_startY,{w:2*size.w+w.day_space,h:size.h})
         assert(w.month_is_character && !w.day_is_character)
-        assert(w.month_startY+asset(w.month_en_array[0]).h<=112)
-        assert(w.day_startY+size.h<=112)
+        assert(w.month_startY>=400 && w.month_startY+asset(w.month_en_array[0]).h<=450)
+        assert(w.day_startY>=400 && w.day_startY+size.h<=450)
       }
       if(w.widgetType==='TIME_POINTER') {
         if(w.show_level===2) assert.equal(w.second_path,undefined,'No seconds hand in AOD')
@@ -323,21 +344,28 @@ assert.equal(ctx.hasWeatherRange({forecastData:{count:1,data:[{low:-10,high:-10}
 for(const index of [-1,0,1,2]) {
   const arc=ctx.cornerArc({center:{x:195,y:225}},index)
   assert.equal(arc.center_x,195);assert.equal(arc.center_y,225)
-  assert.equal(arc.radius,166);assert.equal(arc.end_angle-arc.start_angle,30)
+  assert.equal(arc.radius,187);assert.equal(arc.end_angle-arc.start_angle,index===-1 || index===2?18:30)
 }
 for(const gauge of widgets.filter(w=>w.widgetType==='ARC_PROGRESS')) {
   assert.equal(gauge.show_level,1)
-  assert.equal(gauge.radius,166)
+  assert.equal(gauge.radius,187)
   assert.equal(gauge.center_x,195);assert.equal(gauge.center_y,229,'Arcs must share the active dial center')
-  assert([210,120,30,300,315].includes(gauge.start_angle))
-  assert([15,30].includes(gauge.end_angle-gauge.start_angle))
+  if(gauge.color===0xff9544) {
+    assert(gauge.start_angle>=81 && gauge.start_angle<=99)
+    assert.equal(gauge.end_angle,99)
+    assert.equal(gauge.level,100)
+  } else {
+    assert([81,125,25,261].includes(gauge.start_angle))
+    assert.equal(gauge.end_angle-gauge.start_angle,[81,261].includes(gauge.start_angle)?18:30)
+  }
+  assert.equal(gauge.line_width,6)
   for(let angle=gauge.start_angle;angle<=gauge.end_angle;angle++) {
     const x=gauge.center_x+gauge.radius*Math.cos(angle*Math.PI/180)
     const y=gauge.center_y+gauge.radius*Math.sin(angle*Math.PI/180)
-    bounds(x-1.5,y-1.5,{w:3,h:3})
+    bounds(x-3,y-3,{w:6,h:6})
     // Rounded display and complete hand clearance, including the airy layout.
     const nearX=Math.min(304,Math.max(86,x)),nearY=Math.min(364,Math.max(86,y))
-    assert(Math.hypot(x-nearX,y-nearY)+1.5<86,'Gauge clipped by rounded screen')
+    assert(Math.hypot(x-nearX,y-nearY)+3<86,'Gauge clipped by rounded screen')
     for(const cy of [225,229]) assert(Math.hypot(x-195,y-cy)>140,'Gauge intersects hand sweep')
   }
 }
@@ -365,13 +393,13 @@ assert.equal(widgets.find(w=>w.color===0xff8471).level,100)
 assert.equal(widgets.find(w=>w.color===0x7ed3a5).level,0)
 stepReading.target=0;gaugeTick()
 assert.equal(widgets.find(w=>w.color===0xff8471).level,0)
-const coolRange=widgets.find(w=>w.widgetType==='ARC_PROGRESS' && w.start_angle===300 && w.end_angle===315)
-const warmRange=widgets.find(w=>w.widgetType==='ARC_PROGRESS' && w.start_angle===315 && w.end_angle===330)
-assert.equal(coolRange.level,100);assert.equal(warmRange.level,100)
+const gradient=widgets.find(w=>w.src==='images/analog/gradient-2.png')
+assert(gradient && gradient.w>1 && gradient.h>1,'Gradient IMG must have full drawing bounds before its source changes')
 weatherFailure=true;gaugeTick()
-assert.equal(coolRange.level,0);assert.equal(warmRange.level,0)
+assert.equal(gradient.src,'images/analog/tap.png')
 weatherFailure=false;gaugeTick()
-assert.equal(coolRange.level,100);assert.equal(warmRange.level,100)
+assert.equal(gradient.src,'images/analog/gradient-2.png')
+assert([...scheduled.values()].some(t=>t.repeat===20),'Seconds request a 20 ms cadence')
 assert(widgets.filter(w=>w.widgetType==='TIME_POINTER').every(w=>w.second_path===undefined))
 const sweep=widgets.find(w=>w.src==='images/analog/second-awake.png')
 assert.equal(sweep.pos_x,192);assert.equal(sweep.pos_y,91)
@@ -392,4 +420,138 @@ ctx.face.build()
 assert(!widgets.some(w=>w.widgetType==='ARC_PROGRESS'))
 assert(!widgets.some(w=>w.widgetType==='TEXT_IMG' && [data.WEATHER_LOW,data.WEATHER_HIGH].includes(w.type)))
 ctx.face.onDestroy()
-console.log('PASS: concentric arcs, native low/high range labels, real targets, leap years, weather range validity, sweep lifecycle, rounded-screen/hand clearance, shortcuts, all 29 weather codes, date/units and AOD isolation.')
+// The default curved layout uses real sensor values and per-glyph IMG rotation.
+for(const layoutName of ['minimal','airy']) {
+  const layout=vm.runInContext(`layouts.${layoutName}`,ctx)
+  const calendarIcon=asset('images/analog/icons/DATE.png'),weatherIcon=asset('images/analog/weather/partly-cloudy.png')
+  assert.equal(layout.date.iconY+calendarIcon.h/2+layout.slots[2].iconY+weatherIcon.h/2,layout.center.y*2+4,'Calendar icon has a four-pixel downward optical offset')
+  assert(Math.abs(layout.date.iconX+calendarIcon.w/2+layout.slots[2].iconX+weatherIcon.w/2-390)<=1,'Top icons must mirror across the display center')
+  const weatherArc=ctx.cornerArc(layout,2)
+  for(const [position,angle] of [[layout.slots[2].rangeLow,weatherArc.start_angle],[layout.slots[2].rangeHigh,weatherArc.end_angle]]) {
+    const end=ctx.arcPoint(weatherArc,angle)
+    const gap=Math.hypot(position.x+19-end.x,position.y+6-end.y)
+    assert(gap>=24 && gap<=30,'Low/high labels must clear each top arc end even for signed three-digit values')
+  }
+  assert.equal(layout.slots[2].align,'center','Current temperature must remain centered as its digits/units change')
+  for(const index of [-1,0,1,2]) {
+    const texts=index===-1?['JAN01','FEB29','MAR31','APR30','MAY31','JUN30','JUL31','AUG14','SEP30','OCT31','NOV30','DEC31']:['0','99999','100%']
+    for(const text of texts) {
+      const glyphs=ctx.curvedGlyphs(layout,index,text)
+      assert.equal(glyphs.length,text.length)
+      for(const glyph of glyphs) {
+        const size=asset(glyph.src)
+        assert.equal(glyph.center_x-glyph.pos_x,size.w/2,'Rotated glyph pivot must match the generated cell width')
+        assert.equal(glyph.center_y-glyph.pos_y,size.h/2,'Rotated glyph pivot must match the generated cell height')
+        const theta=glyph.angle*Math.PI/180
+        for(const dx of [-size.w/2,size.w/2]) for(const dy of [-size.h/2,size.h/2]) {
+          const x=glyph.center_x+dx*Math.cos(theta)-dy*Math.sin(theta)
+          const y=glyph.center_y+dx*Math.sin(theta)+dy*Math.cos(theta)
+          bounds(x,y,{w:0,h:0})
+          const nearX=Math.min(304,Math.max(86,x)),nearY=Math.min(364,Math.max(86,y))
+          assert(Math.hypot(x-nearX,y-nearY)<86,'Rotated glyph clips a rounded corner')
+          assert(Math.hypot(x-layout.center.x,y-layout.center.y)>194,'Glyph overlaps the outward gauge or hand sweep')
+          const hit=index===-1?layout.date.curveBounds:ctx.shortcutBounds(layout.slots[index],text.endsWith('%')?'BATTERY':'STEP')
+          assert(x>=hit.x && x<=hit.x+hit.w && y>=hit.y && y<=hit.y+hit.h,'Tap area must cover curved glyph corners')
+        }
+      }
+    }
+    if(index===-1) continue
+    const png=asset(`images/analog/gradient-${index}.png`)
+    const position=ctx.gradientPosition(layout,index)
+    assert.equal(position.w,png.w);assert.equal(position.h,png.h)
+    if(index===2) {
+      const crownX=layout.center.x-position.x,crownY=layout.center.y-187-position.y
+      assert(png.pixels[crownY*(1+png.w*4)+1+crownX*4+3]>240,'Top gradient crown must survive cardinal-extremum cropping')
+    }
+    const colors=new Set()
+    for(let y=0;y<png.h;y++) for(let x=0;x<png.w;x++) {
+      const p=y*(1+png.w*4)+1+x*4
+      if(png.pixels[p+3]>240) colors.add(png.pixels.subarray(p,p+3).toString('hex'))
+    }
+    assert(colors.size>40,'Weather scale requires a continuous gradient, not two flat bands')
+  }
+}
+widgets.length=0
+stepReading.current=8670;stepReading.target=10000;batteryReading.current=75
+vm.runInContext('config.gauges=true;config.curvedDetails=true;config.calendarShortcut=true',ctx)
+ctx.face.build()
+assert.deepEqual(widgets.filter(w=>w.widgetType==='TEXT_IMG').map(w=>w.type),[data.WEATHER_CURRENT,data.WEATHER_LOW,data.WEATHER_HIGH])
+const curvedImages=widgets.filter(w=>w.widgetType==='IMG' && w.w===390 && w.h===450 &&
+  (/\/metric\/\d.png$/.test(w.src) || w.src==='images/analog/percent.png'))
+assert.equal(curvedImages.length,9)
+assert(!widgets.some(w=>w.widgetType==='IMG_DATE'),'Default date must follow the arc')
+assert.equal(widgets.filter(w=>w.src && w.src.includes('/letters/')).length,3)
+assert.equal(ctx.curvedDateLabel(new Date(2024,1,29)),'FEB29')
+assert.equal(ctx.curvedDateLabel(new Date(2026,0,1)),'JAN01')
+assert.equal(ctx.curvedDateLabel(new Date(NaN)),'')
+const dateTap=widgets.find(w=>w.widgetType==='BUTTON')
+const conditionIcon=widgets.find(w=>w.src && w.src.includes('/weather/'))
+const dateIcon=widgets.find(w=>w.src==='images/analog/icons/DATE.png')
+assert.equal(dateIcon.x+9,195,'Calendar icon centers below the clock')
+assert.equal(conditionIcon.x+13,195,'Weather icon centers above the clock')
+assert.equal(dateIcon.y+8+conditionIcon.y+11,462,'Calendar icon has a four-pixel downward optical offset')
+const poleLayout=vm.runInContext('layouts[config.layout]',ctx)
+assert(poleLayout.center.y-150-(conditionIcon.y+22)>4.6,'Weather icon must clear the top dot marker')
+assert(dateIcon.y-(poleLayout.center.y+150)>4.6,'Calendar icon must clear the bottom dot marker')
+const currentTemperature=widgets.find(w=>w.widgetType==='TEXT_IMG' && w.type===data.WEATHER_CURRENT)
+const temperatureAssets=[...currentTemperature.font_array,currentTemperature.unit_en,currentTemperature.imperial_unit_en,currentTemperature.negative_image]
+for(const src of temperatureAssets) {
+  const png=asset(src)
+  let lastInk=0
+  for(let y=0;y<png.h;y++) for(let x=0;x<png.w;x++) {
+    if(png.pixels[y*(1+png.w*4)+1+x*4+3]) lastInk=Math.max(lastInk,y)
+  }
+  assert(conditionIcon.y>=currentTemperature.y+lastInk+2,'Weather icon must not cover native temperature ink')
+}
+const stepsIcon=widgets.find(w=>w.src==='images/analog/icons/STEP.png')
+const batteryIcon=widgets.find(w=>w.src==='images/analog/icons/BATTERY.png')
+assert.equal(stepsIcon.x+9+batteryIcon.x+9,390)
+assert.equal(stepsIcon.y,batteryIcon.y)
+const activeLayout=vm.runInContext('layouts[config.layout]',ctx)
+const dateBounds=activeLayout.date.curveBounds
+assert(dateTap && dateTap.x<=dateBounds.x && dateTap.x+dateTap.w>=dateBounds.x+dateBounds.w &&
+  dateTap.y<=dateBounds.y && dateTap.y+dateTap.h>=dateBounds.y+dateBounds.h,'Calendar tap region must cover the bottom curved date')
+const shortDate=ctx.cornerArc(activeLayout,-1),shortWeather=ctx.cornerArc(activeLayout,2),longSide=ctx.cornerArc(activeLayout,0)
+assert.equal((shortDate.end_angle-shortDate.start_angle)/(longSide.end_angle-longSide.start_angle),0.6)
+assert.equal((shortWeather.end_angle-shortWeather.start_angle)/(longSide.end_angle-longSide.start_angle),0.6)
+const monthGauge=widgets.find(w=>w.widgetType==='ARC_PROGRESS' && w.color===0xff9544)
+const monthCaps=widgets.filter(w=>w.src==='images/analog/cap-DATE.png')
+const monthEnd=ctx.arcPoint(shortDate,monthGauge.start_angle)
+assert(Math.hypot(monthCaps[1].x+3-monthEnd.x,monthCaps[1].y+3-monthEnd.y)<0.001,'Short-arc cap must use its actual 18-degree sweep')
+assert.equal(dateIcon.show_level,1)
+assert(curvedImages.every(w=>w.show_level===1 && Number.isFinite(w.angle)))
+stepReading.current=null
+const liveTick=[...scheduled.values()].find(t=>t.repeat===5000).callback
+liveTick()
+assert(curvedImages.slice(0,4).every(w=>w.src==='images/analog/tap.png'),'Invalid steps must clear the previous reading')
+stepReading.current=0;liveTick()
+assert(curvedImages.some(w=>w.src==='images/analog/metric/0.png'),'Zero steps must remain visible')
+ctx.face.onDestroy();assert.equal(scheduled.size,0)
+// Calendar fill grows from the left cap to the right across a real month.
+const runtimeDate=vm.runInContext('Date',ctx)
+let previousTip=-Infinity
+for(const day of [1,15,31]) {
+  ctx.Date=class extends runtimeDate {
+    constructor(...args) { if(args.length) super(...args); else super(2026,0,day) }
+  }
+  widgets.length=0
+  ctx.face.build()
+  const fill=widgets.find(w=>w.widgetType==='ARC_PROGRESS' && w.color===0xff9544)
+  const caps=widgets.filter(w=>w.src==='images/analog/cap-DATE.png')
+  assert.equal(fill.end_angle,99,'Calendar left endpoint must stay fixed')
+  assert(Math.abs(fill.start_angle-(99-18*day/31))<0.000001)
+  assert.equal(fill.level,100)
+  assert(caps[0].x<caps[1].x,'Calendar begins at the left cap')
+  assert(caps[1].x>previousTip,'Calendar tip must advance toward the right')
+  previousTip=caps[1].x
+  if(day===31) assert.equal(fill.start_angle,81,'Last day fills the complete 18-degree arc')
+  ctx.face.onDestroy()
+}
+ctx.Date=class extends runtimeDate {
+  constructor(...args) { if(args.length) super(...args); else super(NaN) }
+}
+widgets.length=0;ctx.face.build()
+assert.equal(widgets.find(w=>w.widgetType==='ARC_PROGRESS' && w.color===0xff9544).level,0)
+assert(!widgets.some(w=>w.src==='images/analog/cap-DATE.png'),'Unavailable date must not paint progress caps')
+ctx.face.onDestroy();ctx.Date=runtimeDate
+console.log('PASS: top weather/bottom date, 60% pole arcs/caps, gradient crown/bounds, curved glyphs/taps, native units/fallback, real targets, date rollover, 20 ms sweep lifecycle, rounded-screen/hand/dot clearance and AOD isolation.')

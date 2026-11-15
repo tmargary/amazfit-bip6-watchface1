@@ -20,12 +20,13 @@ export function launchCalendar() {
   }
 }
 
-export function createCalendarShortcut(layout) {
+export function createCalendarShortcut(layout, curved = false) {
   const date = layout.date
-  const left = Math.min(date.iconX, date.monthX, date.dayX)
-  const top = Math.min(date.iconY, date.monthY, date.dayY)
-  const right = Math.max(date.iconX + 21, date.monthX + 48, date.dayX + 45)
-  const bottom = Math.max(date.iconY + 19, date.monthY + 22, date.dayY + 36)
+  const extra = curved ? date.curveBounds : null
+  const left = Math.min(date.iconX, date.monthX, date.dayX, extra ? extra.x : date.iconX)
+  const top = Math.min(date.iconY, date.monthY, date.dayY, extra ? extra.y : date.iconY)
+  const right = Math.max(date.iconX + 18, date.monthX + 48, date.dayX + 37, extra ? extra.x + extra.w : 0)
+  const bottom = Math.max(date.iconY + 16, date.monthY + 17, date.dayY + 30, extra ? extra.y + extra.h : 0)
   hmUI.createWidget(hmUI.widget.BUTTON, {
     x: left, y: top, w: Math.max(44, right - left), h: Math.max(44, bottom - top),
     text: '', normal_src: 'images/analog/tap.png', press_src: 'images/analog/tap.png',
@@ -37,13 +38,15 @@ export function createCalendarShortcut(layout) {
 export function shortcutBounds(slot, name) {
   const iconWidth = name === 'WEATHER_CURRENT' ? 30 : 21
   const iconHeight = name === 'WEATHER_CURRENT' ? 26 : 19
-  const ranges = name === 'WEATHER_CURRENT' ? [slot.rangeLow, slot.rangeHigh].filter(Boolean) : []
-  const x = Math.min(slot.x, slot.iconX, ...ranges.map(p => p.x))
-  const y = Math.min(slot.y, slot.iconY, ...ranges.map(p => p.y))
+  const ranges = name === 'WEATHER_CURRENT' ? [slot.rangeLow, slot.rangeHigh, slot.weatherCurveIcon].filter(Boolean) : []
+  if ((name === 'STEP' || name === 'BATTERY') && slot.curveIcon) ranges.push(slot.curveIcon)
+  const curve = (name === 'STEP' || name === 'BATTERY') && slot.curveBounds
+  const x = Math.min(slot.x, slot.iconX, ...ranges.map(p => p.x), curve ? curve.x : slot.x)
+  const y = Math.min(slot.y, slot.iconY, ...ranges.map(p => p.y), curve ? curve.y : slot.y)
   return {
     x, y,
-    w: Math.max(slot.x + slot.w, slot.iconX + iconWidth, ...ranges.map(p => p.x + 38)) - x,
-    h: Math.max(slot.y + slot.h, slot.iconY + iconHeight, ...ranges.map(p => p.y + 22)) - y
+    w: Math.max(slot.x + slot.w, slot.iconX + iconWidth, ...ranges.map(p => p.x + 38), curve ? curve.x + curve.w : slot.x) - x,
+    h: Math.max(slot.y + slot.h, slot.iconY + iconHeight, ...ranges.map(p => p.y + 22), curve ? curve.y + curve.h : slot.y) - y
   }
 }
 

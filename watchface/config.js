@@ -5,6 +5,7 @@ export const config = {
   secondHand: true,
   smoothSeconds: true,
   gauges: true,
+  curvedDetails: true,
   aod: true,
   date: true,
   shortcuts: true,
@@ -15,26 +16,40 @@ export const config = {
 export const layouts = {
   minimal: {
     center: { x: 195, y: 225 }, dial: { x: 35, y: 65 },
-    date: { monthX: 50, dayX: 50, monthY: 30, dayY: 54, iconX: 103, iconY: 30 },
+    date: { monthX: 153, dayX: 204, monthY: 426, dayY: 416, iconX: 186, iconY: 387,
+      curveIcon: { x: 186, y: 387 }, curveBounds: { x: 145, y: 410, w: 104, h: 36 } },
     slots: [
-      { x: 48, y: 388, w: 112, h: 30, iconX: 62, iconY: 358, align: 'left',
-        rangeLow: { x: 122, y: 365 }, rangeHigh: { x: 10, y: 298 } },
-      { x: 238, y: 388, w: 102, h: 30, iconX: 307, iconY: 358, align: 'right',
-        rangeLow: { x: 346, y: 298 }, rangeHigh: { x: 236, y: 365 } },
-      { x: 246, y: 38, w: 102, h: 30, iconX: 310, iconY: 10, align: 'right',
-        rangeLow: { x: 236, y: 68 }, rangeHigh: { x: 346, y: 132 } }
+      { x: 40, y: 388, w: 88, h: 30, iconX: 113, iconY: 365, align: 'left',
+        curveIcon: { x: 64, y: 319 },
+        curveBounds: { x: 8, y: 316, w: 114, h: 102 },
+        rangeLow: { x: 110, y: 365 }, rangeHigh: { x: 4, y: 270 } },
+      { x: 260, y: 388, w: 88, h: 30, iconX: 259, iconY: 365, align: 'right',
+        curveIcon: { x: 308, y: 319 },
+        curveBounds: { x: 268, y: 316, w: 114, h: 102 },
+        rangeLow: { x: 348, y: 270 }, rangeHigh: { x: 242, y: 365 } },
+      { x: 146, y: 5, w: 98, h: 30, iconX: 182, iconY: 48, align: 'center',
+        curveIcon: { x: 186, y: 51 }, weatherCurveIcon: { x: 182, y: 48 },
+        curveBounds: { x: 135, y: 4, w: 120, h: 68 },
+        rangeLow: { x: 122, y: 38 }, rangeHigh: { x: 230, y: 38 } }
     ]
   },
   airy: {
     center: { x: 195, y: 229 }, dial: { x: 35, y: 69 },
-    date: { monthX: 50, dayX: 50, monthY: 30, dayY: 54, iconX: 103, iconY: 30 },
+    date: { monthX: 153, dayX: 204, monthY: 430, dayY: 420, iconX: 186, iconY: 391,
+      curveIcon: { x: 186, y: 391 }, curveBounds: { x: 145, y: 414, w: 104, h: 36 } },
     slots: [
-      { x: 48, y: 388, w: 112, h: 30, iconX: 62, iconY: 358, align: 'left',
-        rangeLow: { x: 122, y: 369 }, rangeHigh: { x: 10, y: 302 } },
-      { x: 238, y: 388, w: 102, h: 30, iconX: 307, iconY: 358, align: 'right',
-        rangeLow: { x: 346, y: 302 }, rangeHigh: { x: 236, y: 369 } },
-      { x: 246, y: 38, w: 102, h: 30, iconX: 310, iconY: 10, align: 'right',
-        rangeLow: { x: 236, y: 72 }, rangeHigh: { x: 346, y: 136 } }
+      { x: 40, y: 388, w: 88, h: 30, iconX: 113, iconY: 369, align: 'left',
+        curveIcon: { x: 64, y: 323 },
+        curveBounds: { x: 8, y: 320, w: 114, h: 102 },
+        rangeLow: { x: 110, y: 369 }, rangeHigh: { x: 4, y: 274 } },
+      { x: 260, y: 388, w: 88, h: 30, iconX: 259, iconY: 369, align: 'right',
+        curveIcon: { x: 308, y: 323 },
+        curveBounds: { x: 268, y: 320, w: 114, h: 102 },
+        rangeLow: { x: 348, y: 274 }, rangeHigh: { x: 242, y: 369 } },
+      { x: 146, y: 9, w: 98, h: 30, iconX: 182, iconY: 52, align: 'center',
+        curveIcon: { x: 186, y: 55 }, weatherCurveIcon: { x: 182, y: 52 },
+        curveBounds: { x: 135, y: 8, w: 120, h: 68 },
+        rangeLow: { x: 122, y: 42 }, rangeHigh: { x: 230, y: 42 } }
     ]
   }
 }

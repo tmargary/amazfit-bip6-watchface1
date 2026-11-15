@@ -41,8 +41,9 @@ class Art:
                 self.circle(x1+(x2-x1)*t/steps,y1+(y2-y1)*t/steps,width/2,color)
 
     def text(self, text, x, y, size=18, color=INK, spacing=3, align='left'):
-        glyph = rasterize(text, size, color, SCALE, weight=600 if size>=20 else 500)
+        glyph = rasterize(text, size, color, SCALE, weight=600 if size>=14 or text.isdigit() else 500)
         if align == 'right': x -= glyph.w/SCALE
+        if align == 'center': x -= glyph.w/SCALE/2
         self.canvas.paste(glyph,round(x*SCALE),round(y*SCALE))
 
     def resized(self,w,h):
@@ -149,7 +150,7 @@ def make_weather_icon(name):
                 icon.line([(16,15),(12,19),(17,19),(13,23)],1.8,gold)
             if name == 'fog':
                 for y in (19,23): icon.line([(5,y),(23,y)],1.2,cloud)
-    return icon.resized(30,26)
+    return icon.resized(26,22)
 
 
 def make_icon(name):
@@ -162,10 +163,11 @@ def make_icon(name):
         icon.line([(12,1),(12,4)],1.5,color)
         for x,y in [(6,9),(11,9),(6,12),(11,12)]: icon.circle(x,y,.75,color)
     elif name == 'STEP':
-        icon.line([(6,2),(4,4),(4,7)],2.5,color)
-        icon.line([(13,7),(11,9),(11,12)],2.5,color)
-        icon.circle(5,10,1.1,color)
-        icon.circle(12,15,1.1,color)
+        icon.circle(11,2,1.6,color)
+        icon.line([(9.5,5),(7.8,9),(10,11),(11,15)],1.8,color)
+        icon.line([(9.5,5),(12,8),(15,8)],1.5,color)
+        icon.line([(9,5),(6,6),(4,9)],1.5,color)
+        icon.line([(8,9),(6,12),(3,14)],1.8,color)
     elif name == 'BATTERY':
         icon.line([(2,4),(14,4),(14,12),(2,12),(2,4)],1.4,color)
         icon.line([(16,6),(16,10)],1.4,color)
@@ -177,7 +179,49 @@ def make_icon(name):
         icon.line([(9,13),(2,6),(2,3),(5,2),(9,5),(13,2),(16,3),(16,6),(9,13)],1.5,color)
     else:
         icon.line([(9,1),(5,7),(5,11),(9,14),(13,11),(13,7),(9,10),(9,1)],1.5,color)
-    return icon.resized(21,19)
+    return icon
+
+
+def gradient_art(index):
+    start=[125,25,261][index]
+    sweep=18 if index==2 else 30
+    points=[(195+187*math.cos(math.radians(start+sweep*i/120)),
+             225+187*math.sin(math.radians(start+sweep*i/120))) for i in range(121)]
+    left=math.floor(min(x for x,y in points)-4)
+    top=math.floor(min(y for x,y in points)-4)
+    art=Art(math.ceil(max(x for x,y in points)+4)-left,
+            math.ceil(max(y for x,y in points)+4)-top)
+    stops=[(96,180,255),(185,211,184),(255,151,68)]
+    for i in range(120):
+        t=i/119*2
+        j=min(1,int(t)); fraction=t-j
+        color=tuple(round(stops[j][c]*(1-fraction)+stops[j+1][c]*fraction) for c in range(3))+(255,)
+        art.line([(points[i][0]-left,points[i][1]-top),
+                  (points[i+1][0]-left,points[i+1][1]-top)],6,color)
+    return art,left,top
+
+
+def curved_preview(art,text,middle):
+    widths=[19 if c=='%' else 11 if c.isalpha() else 12 for c in text]
+    cursor=-(sum(widths)+1.25*(len(text)-1))/2
+    for character,width in zip(text,widths):
+        angle=middle+(1 if middle>180 else -1)*(cursor+width/2)/207*180/math.pi
+        cx=195+207*math.cos(math.radians(angle))
+        cy=225+207*math.sin(math.radians(angle))
+        rotation=math.radians(angle+(90 if middle>180 else -90))
+        cell=Art(width,22)
+        glyph=rasterize(character,9 if character.isalpha() else 15,ACCENT if character.isalpha() else INK,SCALE,weight=600)
+        cell.canvas.paste(glyph,0 if character=='%' else (width*SCALE-glyph.w)//2,(8 if character.isalpha() else GLYPH_PAD)*SCALE)
+        extent=math.hypot(width,22)/2+1
+        for yy in range(math.floor((cy-extent)*SCALE),math.ceil((cy+extent)*SCALE)):
+            for xx in range(math.floor((cx-extent)*SCALE),math.ceil((cx+extent)*SCALE)):
+                dx=(xx+.5)/SCALE-cx;dy=(yy+.5)/SCALE-cy
+                sx=int((dx*math.cos(rotation)+dy*math.sin(rotation)+width/2)*SCALE)
+                sy=int((-dx*math.sin(rotation)+dy*math.cos(rotation)+11)*SCALE)
+                if 0<=sx<width*SCALE and 0<=sy<22*SCALE:
+                    p=(sy*width*SCALE+sx)*4
+                    if cell.canvas.data[p+3]: art.canvas.rect(xx,yy,1,1,cell.canvas.data[p:p+4])
+        cursor+=width+1.25
 
 
 def main():
@@ -215,35 +259,45 @@ def main():
         draw_hub(preview,195,225,asleep)
         if not asleep:
             # Design sample values only; runtime gauges read actual watch sensors.
-            for start,level,color in [(210,14/31,ACCENT),
-                    (120,.867,ICON_COLORS['STEP']),
-                    (30,.75,ICON_COLORS['BATTERY'])]:
-                cx,cy,radius=195,225,166
+            for start,sweep,level,color,reverse in [(81,18,14/31,ACCENT,True),
+                    (125,30,.867,ICON_COLORS['STEP'],False),
+                    (25,30,.75,ICON_COLORS['BATTERY'],False)]:
+                cx,cy,radius=195,225,187
                 for fraction,ink in [(1,(23,28,32,255)),(level,color)]:
-                    points=[(cx+radius*math.cos(math.radians(start+30*fraction*i/180)),
-                             cy+radius*math.sin(math.radians(start+30*fraction*i/180))) for i in range(181)]
-                    preview.line(points,3,ink)
+                    progress_start=start+sweep*(1-fraction) if reverse else start
+                    points=[(cx+radius*math.cos(math.radians(progress_start+sweep*fraction*i/180)),
+                             cy+radius*math.sin(math.radians(progress_start+sweep*fraction*i/180))) for i in range(181)]
+                    preview.line(points,6,ink)
             # Forecast range, not fabricated current-temperature progress.
-            for start,color in [(300,(125,189,235,255)),(315,ACCENT)]:
-                preview.line([(195+166*math.cos(math.radians(start+15*i/90)),
-                               225+166*math.sin(math.radians(start+15*i/90))) for i in range(91)],3,color)
-            preview.canvas.paste(make_icon('DATE').canvas,103*SCALE,30*SCALE)
-            preview.text('AUG',50,32,12,color=ACCENT)
-            preview.text('14',50,56,26)
-            for name,x,y in [('STEP',62,358),('BATTERY',307,358)]:
+            gradient,left,top=gradient_art(2)
+            preview.canvas.paste(gradient.canvas,left*SCALE,top*SCALE)
+            preview.canvas.paste(make_icon('DATE').canvas,186*SCALE,387*SCALE)
+            curved_preview(preview,'AUG14',90)
+            for name,x,y in [('STEP',64,319),('BATTERY',308,319)]:
                 preview.canvas.paste(make_icon(name).canvas,x*SCALE,y*SCALE)
-            preview.canvas.paste(make_weather_icon('partly-cloudy').canvas,310*SCALE,10*SCALE)
-            preview.text('8670',48,390,22)
-            preview.text('75%',340,390,22,align='right')
-            preview.text('22°C',348,40,22,align='right')
-            preview.text('16',247,70,12)
-            preview.text('26',357,134,12)
+            preview.canvas.paste(make_weather_icon('partly-cloudy').canvas,182*SCALE,48*SCALE)
+            curved_preview(preview,'8670',135)
+            curved_preview(preview,'75%',45)
+            preview.text('22°C',195,7,15,align='center')
+            preview.text('16',141,40,9,color=(96,180,255,255),align='center')
+            preview.text('26',249,40,9,color=ACCENT,align='center')
         previews[style]=preview.finish()
         previews[style].save(ROOT/'artifacts'/f'preview-{style}.png')
     background=Art(390,450,black=True)
     background.save('background.png')
     # IMG_CLICK uses its explicit w/h for the hit region; no visible overlay.
     Canvas(1,1).save(OUT/'tap.png')
+    separator=Art(4,10)
+    separator.line([(3,1),(1,9)],1,(105,115,126,255))
+    separator.save('range-separator.png')
+    for name,color in [('track',(23,28,32,255)),('DATE',ACCENT),
+                       ('STEP',ICON_COLORS['STEP']),('BATTERY',ICON_COLORS['BATTERY'])]:
+        cap=Art(6,6)
+        cap.circle(3,3,3,color)
+        cap.save(f'cap-{name}.png')
+    for index in range(3):
+        gradient,_,_=gradient_art(index)
+        gradient.save(f'gradient-{index}.png')
     for name in ['DATE','STEP','BATTERY','WEATHER_CURRENT','HEART','CAL']:
         make_icon(name).save(f'icons/{name}.png')
     weather_names=['sun','moon','partly-cloudy','cloud','rain','snow','storm','sleet',
@@ -254,31 +308,54 @@ def main():
     for i,name in enumerate(weather_names):
         weather_sheet.paste(make_weather_icon(name).finish(),i%7*72+22,i//7*64+20)
     weather_sheet.save(ROOT/'artifacts/weather-icons.png')
-    for style,size,w,h in [('metric',22,17,30),('date',26,22,36),('range',12,10,22)]:
+    for style,size,w,h in [('metric',15,12,22),('weather-metric',15,12,22),('date',15,14,26),('range',9,8,20),
+                          ('range-low',9,8,20),('range-high',9,8,20)]:
         for i in range(10):
             glyph=Art(w,h)
-            rendered=rasterize(str(i),size,INK,SCALE,weight=600)
+            color=(96,180,255,255) if style=='range-low' else ACCENT if style=='range-high' else INK
+            rendered=rasterize(str(i),size,color,SCALE,weight=600)
             if rendered.w>w*SCALE or rendered.h>(h-2*GLYPH_PAD)*SCALE:
                 raise ValueError(f'Font glyph {i} exceeds {style} cell')
             glyph.canvas.paste(rendered,(w*SCALE-rendered.w)//2,GLYPH_PAD*SCALE)
             glyph.save(f'{style}/{i}.png')
-    range_minus=Art(6,22)
-    range_minus.line([(1,9),(5,9)],1.2,INK)
+    for character in sorted(set('JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC')):
+        glyph=Art(11,22)
+        rendered=rasterize(character,9,ACCENT,SCALE,weight=600)
+        if rendered.w>11*SCALE or rendered.h>12*SCALE:
+            raise ValueError(f'Month character {character} exceeds its cell')
+        glyph.canvas.paste(rendered,(11*SCALE-rendered.w)//2,8*SCALE)
+        glyph.save(f'letters/{character}.png')
+    range_minus=Art(6,20)
+    range_minus.line([(1,6),(5,6)],1.2,INK)
     range_minus.save('range-minus.png')
+    for kind,color in [('low',(96,180,255,255)),('high',ACCENT)]:
+        minus=Art(6,20)
+        minus.line([(1,6),(5,6)],1.2,color)
+        minus.save(f'range-{kind}-minus.png')
     for i,month in enumerate(['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],1):
-        text=Art(48,22)
-        text.text(month,0,GLYPH_PAD,12,color=ACCENT)
+        text=Art(48,17)
+        text.text(month,0,GLYPH_PAD,9,color=ACCENT)
         text.save(f'month/{i}.png')
-    for name,text,w in [('minus','-',10),('celsius','°C',29),('fahrenheit','°F',29),('percent','%',26)]:
-        glyph=Art(w,30)
+    for name,text,w in [('minus','-',7),('celsius','°C',21),('fahrenheit','°F',21),('percent','%',19)]:
+        glyph=Art(w,22)
         if name == 'minus':
-            glyph.line([(1,13),(7,13)],1.7,INK)
+            glyph.line([(1,9),(5,9)],1.3,INK)
         else:
-            rendered=rasterize(text,22,INK,SCALE,weight=600)
-            if rendered.w>w*SCALE or rendered.h>(30-2*GLYPH_PAD)*SCALE:
+            rendered=rasterize(text,15,INK,SCALE,weight=600)
+            if rendered.w>w*SCALE or rendered.h>(22-2*GLYPH_PAD)*SCALE:
                 raise ValueError(f'Unit {name} exceeds its cell')
             glyph.canvas.paste(rendered,0,GLYPH_PAD*SCALE)
         glyph.save(f'{name}.png')
+    for name,text in [('celsius','°C'),('fahrenheit','°F')]:
+        glyph=Art(21,22)
+        rendered=rasterize(text,15,INK,SCALE,weight=600)
+        if rendered.w>21*SCALE or rendered.h>18*SCALE:
+            raise ValueError(f'Weather unit {name} exceeds its cell')
+        glyph.canvas.paste(rendered,0,GLYPH_PAD*SCALE)
+        glyph.save(f'weather-{name}.png')
+    weather_minus=Art(7,22)
+    weather_minus.line([(1,9),(5,9)],1.3,INK)
+    weather_minus.save('weather-minus.png')
     previews['awake'].save(ROOT/'artifacts/preview.png')
     combined=Canvas(820,500,(10,12,12,255))
     combined.paste(previews['awake'],10,25)

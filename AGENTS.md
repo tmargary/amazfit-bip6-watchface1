@@ -41,7 +41,8 @@ Verified against official documentation on 2026-11-14:
 ## Structure and implementation rules
 
 - watchface/config.js: build-time feature flags, selected layout and metric order.
-- watchface/clock.js, date.js, metrics.js, weather.js, shortcuts.js, graphics.js, animation.js:
+- watchface/clock.js, seconds.js, gauges.js, curved.js, date.js, metrics.js,
+  weather.js, shortcuts.js, graphics.js, animation.js:
   separate UI modules.
 - Current design: Still, analog hour/minute hands and 12 dot indices. Default
   minimal layout; airy moves the dial slightly downward. A slim red seconds hand
@@ -52,8 +53,8 @@ Verified against official documentation on 2026-11-14:
   AOD is monochrome and dim. Keep colors out of AOD and retain the existing
   footprint/pivots when changing stroke weights. The static battery outline is
   an identifier; the native percentage and sensor-driven arc indicate charge.
-- Awake details sit outside the full hand sweep in four corners: month/day at
-  upper left, temperature at upper right, steps at lower left, battery at lower
+- Awake details sit outside the full hand sweep: weather at 12 o'clock,
+  month/day at 6 o'clock, steps at lower left, battery at lower
   right. Use only icons, not TEMP/STEPS/BATTERY text labels. Heart rate/calories can
   replace one of those three readings in config.metrics. Do not add clutter.
 - Temperature uses the native WEATHER_CURRENT text binding. The condition icon
@@ -78,20 +79,21 @@ Verified against official documentation on 2026-11-14:
   transparent hollow minute blade. Hub is a circular rim with a dark core. Use
   shared draw_hand/draw_hub geometry for resources and previews. Preserve the
   hollow alpha channel rather than painting the slot black.
-- Seconds use documented IMG rotation with an awake-only 50 ms timer where supported,
+- Seconds use documented IMG rotation with an awake-only 20 ms timer where supported,
   falling back to documented second_* fields on the native TIME_POINTER widget.
   The second pointer asset is 7 x 158 with
   pivot (3,138); its sweep must stay clear of the corner complications. Never
   supply second_path or second_* fields to the AOD clock.
 - Current proportions: dot circle diameter 300 px in a 320 x 320 resource,
   hour/minute/second lengths 86/126/132 px. Pivots are (6,96), (6,132),
-  (3,138). Metric type is 22 px, date numerals 26 px, month 12 px. Icons are
-  21 x 19 (calendar/health/battery) and 30 x 26 (weather). A calendar mark sits
-  next to the month, so all four corners have an identifying icon.
+  (3,138). Main readings and date numerals are 15 px; month/range lettering is
+  9 px. Icons are
+  18 x 16 (calendar/health/battery) and 26 x 22 (weather). A calendar mark sits
+  above the bottom date, so all four complications have an identifying icon.
   Preview geometry must match.
 - Rasterized digits, month images and unit images must retain two transparent
   guard rows at the top and bottom. Do not crop ink flush to an image edge.
-  Metric cells/widgets are 30 px high; date digit cells are 36 px high. Widget
+  Metric cells are 22 px high within 30 px widgets; native date digit cells are 26 px high. Widget
   coordinates account for padding so visible baselines remain unchanged. Weather
   icon and temperature widget must have at least a 2 px vertical gap. Host checks
   inspect alpha rows, cell/widget heights and icon separation to prevent clipping.
@@ -164,18 +166,34 @@ Verified against official documentation on 2026-11-14:
 
 ## Installed tools and commands
 
-### Corner gauges (0.8.1)
+### Complication gauges and curved details (0.11.5)
 
 - watchface/gauges.js owns ONLY_NORMAL ARC_PROGRESS tracks and fills. Preserve
   the central hand sweep and rounded-screen safe area. No gauges in AOD.
   User clarified arcs must run alongside the clock circle. They share layout.center,
-  radius 166, 30-degree sweep, starts UL210/UR300/LL120/LR30. No independent circles.
+  radius 187. Weather: 261..279 degrees, date: 81..99 degrees (18 degrees each,
+  60% of the side arcs). Steps: 125..155, battery: 25..55. No independent circles.
+  Progress end caps must use each arc's actual sweep, not a hardcoded 30 degrees.
+  Calendar fills left to right: its fixed left cap is angle 99, and the moving
+  boundary runs from 99 down to 81. Draw a full-level orange ARC_PROGRESS segment
+  with start_angle at the boundary and end_angle=99. Zero progress uses level=0
+  with a nondegenerate range. Never rely on an undocumented reversed angle range.
+  Stroke is 6 px with generated round end caps. Native ARC_PROGRESS drives real
+  progress; Python generates the smooth rounded weather gradient PNG per slot.
+  Give the gradient IMG explicit w/h before swapping a 1 px transparent source,
+  otherwise the replacement resource can be clipped to the original widget bounds.
+  Gradient bounds must include any cardinal extremum inside the angular range,
+  especially the new top arc's 270-degree point; endpoints alone clip its crown.
   Keep tracks dim; keep Python design renders aligned with runtime geometry.
 - STEP uses documented sensor.current / sensor.target, BATTERY sensor.current /100.
   Invalid values or unavailable targets leave an empty track; never assume a goal.
+- Current temperature has separate 15 px weather-metric glyphs (12 x 22 cells),
+  21 x 22 Celsius/Fahrenheit unit images and a 7 x 22 minus. Preserve native
+  unit switching and signed values; do not shrink the other metric assets for a
+  weather-only typography request. Include these resources in the package audit.
 - Date shows day / actual month length, including leap years. Weather is now a
   low-to-high temperature range with native WEATHER_LOW/HIGH TEXT_IMG endpoints.
-  Blue/orange half-arcs form a scale only when forecast low/high are valid; no
+  A supersampled blue-to-orange gradient forms a scale only when forecast low/high are valid; no
   daylight fill remains. Native current temperature is still above it. There is
   no documented numeric current-temperature getter in legacy WEATHER and no
   documented ARC_PROGRESS binding for this ratio. Do not invent a moving marker
@@ -183,9 +201,41 @@ Verified against official documentation on 2026-11-14:
   bindings; small range glyphs and minus sign retain transparent guard rows.
 - Refresh on resume and a 5000 ms awake-only timer; stop on pause/AOD detection/destroy.
   No high-frequency sensor polling. HEART/CAL substitutions have no invented gauge.
-- seconds.js uses documented IMG rotation and a 50 ms awake-only timer for a sweep;
+- curved.js lays out individual STEP/BATTERY/DATE glyphs tangentially on a 207 px radius,
+  12 px digit cells, 19 px percent cell, 22 px cell height, 1.25 px inter-cell spacing.
+  Metric glyph pivots use half their cell width and 11 px vertically. Preserve
+  these dimensions in Python assets and the preview renderer when resizing.
+  It uses documented sensor.current and IMG rotation, never Node/browser APIs.
+  Refresh on resume/every 5000 ms with gauges; clear invalid values, preserve zero.
+  Native TEXT_IMG/IMG_DATE is the curvedDetails=false / gauges=false fallback.
+  Default date.js draws orange month letters (11 x 22 cells, 9 px ink aligned
+  to the numeral baseline) plus a zero-padded day using original IMG glyphs.
+  Use local JavaScript Date, refresh on resume/every five seconds only while awake,
+  test leap dates and month/year rollover. Date text centers at 90 degrees below
+  the dial; calendar taps cover the full curved string. Weather centers above
+  the dial with a horizontal native reading; upper/lower pole icons mirror.
+  Native weather text stays upright because no curved transform or numeric current
+  temperature getter is documented. Default icons use anchors inside
+  their corresponding arcs (calendar 186/387, weather 182/48, steps 64/319,
+  battery 308/319; add 4 to y in airy). Pole icons center on x=195.
+  Calendar uses a 4 px downward optical offset relative to the mirrored pole position.
+  Daily low/high sit beyond the two weather arc end caps, about 26 px along their
+  respective tangents. Current temperature uses CENTER_H above them so sign,
+  digit count and Celsius/Fahrenheit switching do not shift its anchor.
+  No header separator is used in this layout.
+  The horizontal weather label now matches the top arc tangent without needing
+  a text rotation API. Keep the small clearances to the 12/6 o'clock dot markers.
+  Weather text remains upright: do not claim rotation by passing undocumented
+  angle properties to TEXT_IMG, or replace real weather with illustrative values.
+  Keep room for full signed three-digit Fahrenheit values. Clipping checks for
+  arcs use actual font/unit ink extents, not padded transparent widget rows.
+  Check all rotated glyph corners at 99999 steps and 100% against the rounded
+  display and full tap regions, including the airy layout and reordered slots.
+- seconds.js uses documented IMG rotation and a 20 ms awake-only timer for a sweep;
   preserve native TIME_POINTER seconds fallback and no seconds in AOD. Shared
   WIDGET_DELEGATE controls seconds, gauges, and weather icon refresh.
+  This requests up to 50 updates/sec, not guaranteed measured FPS; firmware may
+  quantize rotation or throttle timers. Do not promise device smoothness from host tests.
 - Official references verified 2026-11-15:
   https://docs.zepp.com/docs/1.0/watchface/api/hmUI/widget/ARC_PROGRESS/
   https://docs.zepp.com/docs/watchface/api/hmSensor/sensorId/STEP/

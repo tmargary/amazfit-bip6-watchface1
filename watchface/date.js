@@ -1,6 +1,31 @@
 import { image } from './graphics'
+import { curvedGlyphs } from './curved'
 
-export function createDate(layout) {
+export function curvedDateLabel(date) {
+  if (!Number.isFinite(date.getTime())) return ''
+  const month = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][date.getMonth()]
+  const day = date.getDate()
+  return month + (day < 10 ? '0' : '') + day
+}
+
+export function createCurvedDate(layout) {
+  const icon = layout.date.curveIcon
+  image('images/analog/icons/DATE.png',icon.x,icon.y,hmUI.show_level.ONLY_NORMAL)
+  const glyphs = Array.from({ length: 5 }, () => hmUI.createWidget(hmUI.widget.IMG, {
+    x: 0, y: 0, w: 390, h: 450, src: 'images/analog/tap.png',
+    show_level: hmUI.show_level.ONLY_NORMAL
+  }))
+  const refresh = () => {
+    const positions = curvedGlyphs(layout,-1,curvedDateLabel(new Date()))
+    glyphs.forEach((glyph,i) => glyph.setProperty(hmUI.prop.MORE,
+      positions[i] || { src: 'images/analog/tap.png' }))
+  }
+  refresh()
+  return refresh
+}
+
+export function createDate(layout, curved = false) {
+  if (curved) return createCurvedDate(layout)
   image('images/analog/icons/DATE.png',layout.date.iconX,layout.date.iconY,hmUI.show_level.ONLY_NORMAL)
   const months = Array.from({ length: 12 }, (_, i) => `images/analog/month/${i + 1}.png`)
   const digits = Array.from({ length: 10 }, (_, i) => `images/analog/date/${i}.png`)

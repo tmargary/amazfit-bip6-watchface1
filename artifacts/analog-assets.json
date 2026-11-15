@@ -3,49 +3,65 @@
     390,
     450
   ],
+  "analog/cap-BATTERY.png": [
+    6,
+    6
+  ],
+  "analog/cap-DATE.png": [
+    6,
+    6
+  ],
+  "analog/cap-STEP.png": [
+    6,
+    6
+  ],
+  "analog/cap-track.png": [
+    6,
+    6
+  ],
   "analog/celsius.png": [
-    29,
-    30
+    21,
+    22
   ],
   "analog/date/0.png": [
-    22,
-    36
+    14,
+    26
   ],
   "analog/date/1.png": [
-    22,
-    36
+    14,
+    26
   ],
   "analog/date/2.png": [
-    22,
-    36
+    14,
+    26
   ],
   "analog/date/3.png": [
-    22,
-    36
+    14,
+    26
   ],
   "analog/date/4.png": [
-    22,
-    36
+    14,
+    26
   ],
   "analog/date/5.png": [
-    22,
-    36
+    14,
+    26
   ],
   "analog/date/6.png": [
-    22,
-    36
+    14,
+    26
   ],
   "analog/date/7.png": [
-    22,
-    36
+    14,
+    26
   ],
   "analog/date/8.png": [
-    22,
-    36
+    14,
+    26
   ],
   "analog/date/9.png": [
-    22,
-    36
+    14,
+    26
   ],
   "analog/dial-awake.png": [
     320,
@@ -56,8 +72,20 @@
     320
   ],
   "analog/fahrenheit.png": [
-    29,
-    30
+    21,
+    22
+  ],
+  "analog/gradient-0.png": [
+    71,
+    83
+  ],
+  "analog/gradient-1.png": [
+    71,
+    83
+  ],
+  "analog/gradient-2.png": [
+    68,
+    11
   ],
   "analog/hour-awake.png": [
     13,
@@ -76,28 +104,28 @@
     14
   ],
   "analog/icons/BATTERY.png": [
-    21,
-    19
+    18,
+    16
   ],
   "analog/icons/CAL.png": [
-    21,
-    19
+    18,
+    16
   ],
   "analog/icons/DATE.png": [
-    21,
-    19
+    18,
+    16
   ],
   "analog/icons/HEART.png": [
-    21,
-    19
+    18,
+    16
   ],
   "analog/icons/STEP.png": [
-    21,
-    19
+    18,
+    16
   ],
   "analog/icons/WEATHER_CURRENT.png": [
-    21,
-    19
+    18,
+    16
   ],
   "analog/labels/BATTERY.png": [
     76,
@@ -119,49 +147,125 @@
     76,
     16
   ],
+  "analog/letters/A.png": [
+    11,
+    22
+  ],
+  "analog/letters/B.png": [
+    11,
+    22
+  ],
+  "analog/letters/C.png": [
+    11,
+    22
+  ],
+  "analog/letters/D.png": [
+    11,
+    22
+  ],
+  "analog/letters/E.png": [
+    11,
+    22
+  ],
+  "analog/letters/F.png": [
+    11,
+    22
+  ],
+  "analog/letters/G.png": [
+    11,
+    22
+  ],
+  "analog/letters/J.png": [
+    11,
+    22
+  ],
+  "analog/letters/L.png": [
+    11,
+    22
+  ],
+  "analog/letters/M.png": [
+    11,
+    22
+  ],
+  "analog/letters/N.png": [
+    11,
+    22
+  ],
+  "analog/letters/O.png": [
+    11,
+    22
+  ],
+  "analog/letters/P.png": [
+    11,
+    22
+  ],
+  "analog/letters/R.png": [
+    11,
+    22
+  ],
+  "analog/letters/S.png": [
+    11,
+    22
+  ],
+  "analog/letters/T.png": [
+    11,
+    22
+  ],
+  "analog/letters/U.png": [
+    11,
+    22
+  ],
+  "analog/letters/V.png": [
+    11,
+    22
+  ],
+  "analog/letters/Y.png": [
+    11,
+    22
+  ],
   "analog/metric/0.png": [
-    17,
-    30
+    12,
+    22
   ],
   "analog/metric/1.png": [
-    17,
-    30
+    12,
+    22
   ],
   "analog/metric/2.png": [
-    17,
-    30
+    12,
+    22
   ],
   "analog/metric/3.png": [
-    17,
-    30
+    12,
+    22
   ],
   "analog/metric/4.png": [
-    17,
-    30
+    12,
+    22
   ],
   "analog/metric/5.png": [
-    17,
-    30
+    12,
+    22
   ],
   "analog/metric/6.png": [
-    17,
-    30
+    12,
+    22
   ],
   "analog/metric/7.png": [
-    17,
-    30
+    12,
+    22
   ],
   "analog/metric/8.png": [
-    17,
-    30
+    12,
+    22
   ],
   "analog/metric/9.png": [
-    17,
-    30
+    12,
+    22
   ],
   "analog/minus.png": [
-    10,
-    30
+    7,
+    22
   ],
   "analog/minute-awake.png": [
     13,
@@ -173,99 +277,191 @@
   ],
   "analog/month/1.png": [
     48,
-    22
+    17
   ],
   "analog/month/10.png": [
     48,
-    22
+    17
   ],
   "analog/month/11.png": [
     48,
-    22
+    17
   ],
   "analog/month/12.png": [
     48,
-    22
+    17
   ],
   "analog/month/2.png": [
     48,
-    22
+    17
   ],
   "analog/month/3.png": [
     48,
-    22
+    17
   ],
   "analog/month/4.png": [
     48,
-    22
+    17
   ],
   "analog/month/5.png": [
     48,
-    22
+    17
   ],
   "analog/month/6.png": [
     48,
-    22
+    17
   ],
   "analog/month/7.png": [
     48,
-    22
+    17
   ],
   "analog/month/8.png": [
     48,
-    22
+    17
   ],
   "analog/month/9.png": [
     48,
-    22
+    17
   ],
   "analog/percent.png": [
-    26,
-    30
+    19,
+    22
   ],
   "analog/range/0.png": [
-    10,
-    22
+    8,
+    20
   ],
   "analog/range/1.png": [
-    10,
-    22
+    8,
+    20
   ],
   "analog/range/2.png": [
-    10,
-    22
+    8,
+    20
   ],
   "analog/range/3.png": [
-    10,
-    22
+    8,
+    20
   ],
   "analog/range/4.png": [
-    10,
-    22
+    8,
+    20
   ],
   "analog/range/5.png": [
-    10,
-    22
+    8,
+    20
   ],
   "analog/range/6.png": [
-    10,
-    22
+    8,
+    20
   ],
   "analog/range/7.png": [
-    10,
-    22
+    8,
+    20
   ],
   "analog/range/8.png": [
-    10,
-    22
+    8,
+    20
   ],
   "analog/range/9.png": [
-    10,
-    22
+    8,
+    20
+  ],
+  "analog/range-high/0.png": [
+    8,
+    20
+  ],
+  "analog/range-high/1.png": [
+    8,
+    20
+  ],
+  "analog/range-high/2.png": [
+    8,
+    20
+  ],
+  "analog/range-high/3.png": [
+    8,
+    20
+  ],
+  "analog/range-high/4.png": [
+    8,
+    20
+  ],
+  "analog/range-high/5.png": [
+    8,
+    20
+  ],
+  "analog/range-high/6.png": [
+    8,
+    20
+  ],
+  "analog/range-high/7.png": [
+    8,
+    20
+  ],
+  "analog/range-high/8.png": [
+    8,
+    20
+  ],
+  "analog/range-high/9.png": [
+    8,
+    20
+  ],
+  "analog/range-high-minus.png": [
+    6,
+    20
+  ],
+  "analog/range-low/0.png": [
+    8,
+    20
+  ],
+  "analog/range-low/1.png": [
+    8,
+    20
+  ],
+  "analog/range-low/2.png": [
+    8,
+    20
+  ],
+  "analog/range-low/3.png": [
+    8,
+    20
+  ],
+  "analog/range-low/4.png": [
+    8,
+    20
+  ],
+  "analog/range-low/5.png": [
+    8,
+    20
+  ],
+  "analog/range-low/6.png": [
+    8,
+    20
+  ],
+  "analog/range-low/7.png": [
+    8,
+    20
+  ],
+  "analog/range-low/8.png": [
+    8,
+    20
+  ],
+  "analog/range-low/9.png": [
+    8,
+    20
+  ],
+  "analog/range-low-minus.png": [
+    6,
+    20
   ],
   "analog/range-minus.png": [
     6,
-    22
+    20
+  ],
+  "analog/range-separator.png": [
+    4,
+    10
   ],
   "analog/second-awake.png": [
     7,
@@ -276,59 +472,111 @@
     1
   ],
   "analog/weather/cloud.png": [
-    30,
-    26
+    26,
+    22
   ],
   "analog/weather/dust.png": [
-    30,
-    26
+    26,
+    22
   ],
   "analog/weather/fog.png": [
-    30,
-    26
+    26,
+    22
   ],
   "analog/weather/hail.png": [
-    30,
-    26
+    26,
+    22
   ],
   "analog/weather/moon-cloud.png": [
-    30,
-    26
+    26,
+    22
   ],
   "analog/weather/moon-rain.png": [
-    30,
-    26
+    26,
+    22
   ],
   "analog/weather/moon.png": [
-    30,
-    26
+    26,
+    22
   ],
   "analog/weather/partly-cloudy.png": [
-    30,
-    26
+    26,
+    22
   ],
   "analog/weather/rain.png": [
-    30,
-    26
+    26,
+    22
   ],
   "analog/weather/sleet.png": [
-    30,
-    26
+    26,
+    22
   ],
   "analog/weather/snow.png": [
-    30,
-    26
+    26,
+    22
   ],
   "analog/weather/storm.png": [
-    30,
-    26
+    26,
+    22
   ],
   "analog/weather/sun.png": [
-    30,
-    26
+    26,
+    22
   ],
   "analog/weather/unknown.png": [
-    30,
-    26
+    26,
+    22
+  ],
+  "analog/weather-celsius.png": [
+    21,
+    22
+  ],
+  "analog/weather-fahrenheit.png": [
+    21,
+    22
+  ],
+  "analog/weather-metric/0.png": [
+    12,
+    22
+  ],
+  "analog/weather-metric/1.png": [
+    12,
+    22
+  ],
+  "analog/weather-metric/2.png": [
+    12,
+    22
+  ],
+  "analog/weather-metric/3.png": [
+    12,
+    22
+  ],
+  "analog/weather-metric/4.png": [
+    12,
+    22
+  ],
+  "analog/weather-metric/5.png": [
+    12,
+    22
+  ],
+  "analog/weather-metric/6.png": [
+    12,
+    22
+  ],
+  "analog/weather-metric/7.png": [
+    12,
+    22
+  ],
+  "analog/weather-metric/8.png": [
+    12,
+    22
+  ],
+  "analog/weather-metric/9.png": [
+    12,
+    22
+  ],
+  "analog/weather-minus.png": [
+    7,
+    22
   ]
 }

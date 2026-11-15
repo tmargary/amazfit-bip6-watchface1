@@ -1,6 +1,6 @@
 {
   "name": "bip6-modular-watchface",
-  "version": "0.8.1",
+  "version": "0.11.5",
   "private": true,
   "zeppos": true,
   "scripts": {

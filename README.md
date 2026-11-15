@@ -1,18 +1,24 @@
 # Bip 6 Still
 
 Minimal analog watch face with crisp white hands, twelve dots and a black canvas.
-On wake, date and temperature occupy the upper corners; steps and battery occupy
-the lower corners. A slim red seconds hand with a small counterweight runs only
+On wake, weather is centered above the dial and date below it; steps and battery
+occupy the lower corners. A slim red seconds hand with a small counterweight runs only
 when awake. AOD shows only dim hour/minute hands and dots. No default animation.
 The date and readings stay outside the hands' full sweep.
 
-Version 0.8.1 uses short concentric corner arcs: their center matches the clock,
-with a 166 px radius just outside the 150 px dot circle and a 30-degree sweep.
+Version 0.11.5 uses rounded 6 px concentric arcs sharing the clock's center, with
+a 187 px radius outside the 150 px dot circle. Weather at 12 o'clock and date at
+6 o'clock span 18 degrees, exactly 60% of the 30-degree step/battery side arcs.
+Curved text uses a 207 px radius. This revision moves the arcs 6 px outward and
+uses smaller 15 px main complication readings.
+The calendar icon has a 4 px downward optical adjustment toward its bottom arc.
+The calendar progress fills from left to right. The current temperature uses
+its own 15 px numeric/unit assets; steps, battery and date now match at 15 px.
 Orange date shows day / days in the month; coral steps show actual steps / the
 watch's actual goal; green battery shows charge remaining. Weather is a cool-to-warm
-daily temperature range, with native WEATHER_LOW/HIGH numbers at its endpoints and
+daily temperature range, with native WEATHER_LOW/HIGH numbers in its header and
 the current temperature above. The previous daylight percentage was removed.
-The two-color weather scale is not a progress fill or current-position marker:
+The supersampled blue-to-orange weather gradient is not a progress fill or current-position marker:
 documented legacy WEATHER supplies forecast low/high but no numeric current
 temperature getter for JS. Do not infer the current value from a condition code or
 invent an API. Missing/invalid forecast bounds leave a neutral track. Native weather
@@ -25,12 +31,13 @@ HEART/CAL replacements retain their native numbers without an invented gauge.
 Inspiration: https://developer.apple.com/design/human-interface-guidelines/complications
 Implementation: https://docs.zepp.com/docs/1.0/watchface/api/hmUI/widget/ARC_PROGRESS/
 
-The larger 300 px dial leads the design; corner details use 22 px readings,
-26 px date numerals and compact icons. The hollow minute hand and red seconds hand
+The larger 300 px dial leads the design; smaller details use 15 px readings,
+15 px date numerals, 9 px month/range lettering and compact
+18 x 16 / 26 x 22 icons. The hollow minute hand and red seconds hand
 scale with the dial. AOD uses the same larger clock geometry.
 Slightly thicker hands and dots, rendered with 4x supersampling, improve visibility.
 AOD hour and minute hands have the same thickness as awake hands, in dim gray.
-Larger corner icons include a calendar beside the month. Padded digit/unit assets
+Complication icons include a calendar above the bottom date. Padded digit/unit assets
 and taller widgets protect the temperature and other readings from edge clipping.
 
 The refined visual style uses real Segoe UI numerals, an orange month/center accent,
@@ -52,9 +59,33 @@ npm run audit:package
 Change watchface/config.js to select minimal or airy, reorder the three readings,
 or disable date/AOD. HEART and CAL can replace a reading. Rebuild after changes.
 Set secondHand to false to hide the awake seconds hand.
-smoothSeconds enables a 50 ms awake-only image-rotation timer when the documented
+smoothSeconds enables a 20 ms awake-only image-rotation timer when the documented
 timer and screen APIs exist. It stops on pause/AOD detection/destruction; native
 TIME_POINTER seconds remain the fallback. Actual smoothness needs hardware testing.
+This requests up to 50 updates per second; firmware scheduling and image rotation
+precision can limit the result. It does not establish a measured device frame rate.
+
+curvedDetails (default true) draws STEP/BATTERY as individual IMG glyphs along a
+207 px radius, each rotated tangentially with tighter spacing. Values come from documented sensor.current
+and refresh on wake/every five seconds with the gauge lifecycle. Missing values
+clear the previous reading; zero is valid. Set curvedDetails=false for native
+TEXT_IMG fallback. With gauges disabled, native bindings are used automatically.
+Daily low/high sit beyond the two ends of the top weather scale (about
+26 px from their end caps), with current temperature centered above them.
+Center alignment is retained as sign, digit count and units change.
+Weather/calendar icons center inside the top/bottom arcs; activity and battery
+retain their side anchors. Enlarged touch regions cover all of them without overlap.
+The date follows the bottom arc as orange month letters and a zero-padded day
+(AUG14), taken from the device's local JavaScript Date and refreshed every five
+seconds while awake/on resume. Native IMG_DATE remains the fallback when gauges
+or curvedDetails is disabled. Calendar tap bounds cover the full curved label.
+Current temperature/low/high retain native bindings and remain upright, naturally
+matching the horizontal tangent at the top of the dial:
+those widgets have no documented curved-text transform, and legacy WEATHER has
+no numeric current-temperature getter. Weather values are spatially arranged
+along the arc but are not rotated or bent; that part of the requested design
+cannot be claimed using the verified native widget. Forecast numbers use
+cool/warm glyphs. The step symbol is an original walking figure.
 With shortcuts enabled, tap the steps or weather icon/reading to request its
 native activity/weather screen. Battery uses the native battery action; the
 destination depends on firmware. HEART/CAL substitutions use corresponding

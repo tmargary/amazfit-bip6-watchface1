@@ -37,11 +37,16 @@ def audit(filename):
                     required = ['background.png', 'second-awake.png', 'tap.png']
                     for state in ('awake', 'sleep'):
                         required += [f'{part}-{state}.png' for part in ('dial', 'hour', 'minute', 'hub')]
-                    required += [f'{style}/{i}.png' for style in ('metric','date','range') for i in range(10)]
+                    required += [f'{style}/{i}.png' for style in ('metric','weather-metric','date','range','range-low','range-high') for i in range(10)]
                     required += [f'month/{i}.png' for i in range(1,13)]
                     required += [f'weather/{n}.png' for n in ('sun','moon','partly-cloudy','cloud','rain','snow','storm','sleet','hail','fog','dust','unknown','moon-cloud','moon-rain')]
                     required += [f'icons/{n}.png' for n in ('DATE','STEP','BATTERY','HEART','CAL')]
                     required += ['minus.png','range-minus.png','percent.png','celsius.png','fahrenheit.png']
+                    required += ['range-low-minus.png','range-high-minus.png','range-separator.png']
+                    required += ['weather-celsius.png','weather-fahrenheit.png','weather-minus.png']
+                    required += [f'cap-{name}.png' for name in ('track','DATE','STEP','BATTERY')]
+                    required += [f'gradient-{index}.png' for index in range(3)]
+                    required += [f'letters/{letter}.png' for letter in sorted(set('JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC'))]
                     for relative in required:
                         asset = 'assets/images/analog/' + relative
                         if asset not in device.namelist() or not device.getinfo(asset).file_size:

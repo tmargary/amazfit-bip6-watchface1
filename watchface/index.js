@@ -6,10 +6,11 @@ import { createAnimation } from './animation'
 import { createDate } from './date'
 import { createShortcuts, createCalendarShortcut } from './shortcuts'
 import { createGauges } from './gauges'
+import { supportsSweep } from './seconds'
 
 WatchFace({
   onInit() {
-    console.log('[Still 0.8.1] init')
+    console.log('[Still 0.11.5] init')
   },
   build() {
     if (this.secondsDriver) this.secondsDriver.destroy()
@@ -17,39 +18,45 @@ WatchFace({
     this.gaugesDriver = null
     this.secondsDriver = null
     this.refreshMetrics = null
-    console.log('[Still 0.8.1] build start')
+    this.refreshDate = null
+    console.log('[Still 0.11.5] build start')
     const layout = layouts[config.layout]
     if (!layout) throw new Error('Unknown layout: ' + config.layout)
     image('images/analog/background.png', 0, 0, hmUI.show_level.ONLY_NORMAL)
-    console.log('[Still 0.8.1] creating primary clock')
+    console.log('[Still 0.11.5] creating primary clock')
     this.secondsDriver = createClock(layout, false, config.secondHand, config.smoothSeconds)
-    console.log('[Still 0.8.1] primary clock ready')
+    console.log('[Still 0.11.5] primary clock ready')
     try { if (config.aod) createClock(layout, true) } catch (error) {
-      console.log('[Still 0.8.1] AOD error', error && error.stack || String(error))
+      console.log('[Still 0.11.5] AOD error', error && error.stack || String(error))
     }
     try {
-      if (config.gauges) this.gaugesDriver = createGauges(layout, config.metrics, config.date)
+      if (config.gauges) this.gaugesDriver = createGauges(layout, config.metrics, config.date,
+        () => {
+          if (this.refreshMetrics) this.refreshMetrics()
+          if (this.refreshDate) this.refreshDate()
+        })
     } catch (error) { console.log('[Still gauges] creation error', String(error)) }
     // Optional data must never prevent the primary clock from rendering.
-    try { this.refreshMetrics = createMetrics(layout, config.metrics, config.gauges) } catch (error) {
-      console.log('[Still 0.8.1] metrics error', error && error.stack || String(error))
+    try { this.refreshMetrics = createMetrics(layout, config.metrics, config.gauges, config.curvedDetails && config.gauges) } catch (error) {
+      console.log('[Still 0.11.5] metrics error', error && error.stack || String(error))
     }
-    try { if (config.date) createDate(layout) } catch (error) {
-      console.log('[Still 0.8.1] date error', error && error.stack || String(error))
+    try { if (config.date) this.refreshDate = createDate(layout, config.curvedDetails && config.gauges) } catch (error) {
+      console.log('[Still 0.11.5] date error', error && error.stack || String(error))
     }
     try { if (config.animation) createAnimation() } catch (error) {
-      console.log('[Still 0.8.1] animation error', error && error.stack || String(error))
+      console.log('[Still 0.11.5] animation error', error && error.stack || String(error))
     }
     // Create native hit regions last, above both icons and readings.
     try { if (config.shortcuts) createShortcuts(layout, config.metrics) } catch (error) {
-      console.log('[Still 0.8.1] shortcuts error', error && error.stack || String(error))
+      console.log('[Still 0.11.5] shortcuts error', error && error.stack || String(error))
     }
     try {
-      if (config.shortcuts && config.date && config.calendarShortcut) createCalendarShortcut(layout)
+      if (config.shortcuts && config.date && config.calendarShortcut) createCalendarShortcut(layout, config.curvedDetails && config.gauges)
     } catch (error) {
-      console.log('[Still 0.8.1] calendar shortcut error', error && error.stack || String(error))
+      console.log('[Still 0.11.5] calendar shortcut error', error && error.stack || String(error))
     }
     const resume = () => {
+      if (supportsSweep() && hmSetting.getScreenType() !== hmSetting.screen_type.WATCHFACE) return
       try { if (this.secondsDriver) this.secondsDriver.resume() } catch (error) {
         console.log('[Still seconds] resume error', String(error))
       }
@@ -59,6 +66,7 @@ WatchFace({
       try { if (this.refreshMetrics) this.refreshMetrics() } catch (error) {
         console.log('[Still weather] refresh error', String(error))
       }
+      if (this.refreshDate) this.refreshDate()
     }
     hmUI.createWidget(hmUI.widget.WIDGET_DELEGATE, {
       resume_call: resume,
@@ -69,7 +77,7 @@ WatchFace({
       show_level: hmUI.show_level.ONLY_NORMAL
     })
     resume()
-    console.log('[Still 0.8.1] build complete')
+    console.log('[Still 0.11.5] build complete')
   },
   onDestroy() {
     if (this.secondsDriver) this.secondsDriver.destroy()
@@ -77,5 +85,6 @@ WatchFace({
     this.gaugesDriver = null
     this.secondsDriver = null
     this.refreshMetrics = null
+    this.refreshDate = null
   }
 })

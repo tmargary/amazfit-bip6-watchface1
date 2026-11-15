@@ -1,5 +1,169 @@
 # Verification — 2026-11-14
 
+## Uniform smaller complication text, version 0.11.5 — 2026-11-15
+
+- Reduced steps, battery and calendar numerals to 15 px, matching the newly
+  reduced current-temperature value/unit. Month letters are 9 px; forecast low/high
+  remain 9 px. Native date fallback also uses 15 px numerals.
+- Updated digit/percent/month cell dimensions, pivots and preview glyph rendering
+  together; curved spacing is now 1.25 px. Checks compare PNG dimensions directly
+  against the runtime rotation pivots.
+- Preserved left-to-right calendar fill and the 4 px downward icon adjustment.
+  Top/bottom layout, 60% arcs, safe tap regions, AOD and sweep cadence remain.
+- Python assets regenerated and host validation checks resource composition,
+  controlled first/mid/last-day progress direction, fallback and AOD lifecycle.
+  Zeus packaging remains blocked by the recorded cmd.exe EPERM environment error;
+  no 0.11.5 package or hardware execution is claimed here.
+
+## Smaller weather and forward calendar progress, version 0.11.4 — 2026-11-15
+
+- Current temperature number and Celsius/Fahrenheit unit reduced from 17 to 15 px
+  using dedicated padded images; other readings stay at their existing size.
+  Native unit/sign binding and centered position are preserved.
+- Calendar progress now grows left to right, keeping its left cap fixed at angle
+  99 while its boundary advances toward angle 81. Uses documented increasing
+  angle segments and native ARC_PROGRESS, not a negative or wrapped sweep.
+- The preceding 4 px downward calendar-icon adjustment remains in both layouts.
+- Host checks cover first/mid/last days of a controlled January, monotonic rightward
+  cap movement, full-month fill, invalid-date empty state, missing values, all
+  previous geometry/unit/tap checks and AOD lifecycle. Python preview matches.
+- Zeus build attempted; startup still fails with spawnSync cmd.exe EPERM.
+  No 0.11.4 package or hardware execution is claimed here.
+
+## Calendar icon offset, version 0.11.2 — 2026-11-15
+
+- Moved the calendar icon down 4 px in both layouts and native fallback; preview
+  uses the same position. Native calendar tap bounds continue to cover it.
+- Host geometry/composition validation passes, including bottom arc clearance.
+  Zeus packaging remains subject to the recorded cmd.exe EPERM limitation.
+
+## Smaller readings and outward arcs, version 0.11.1 — 2026-11-15
+
+- Reduced main readings/curved date numerals from 19 to 17 px, curved month from
+  12 to 10 px, forecast/native headers from 10 to 9 px, native date from 22 to 20 px.
+  Resized the padded glyph/unit resources and matching JS/Python pivots together.
+- Moved arcs from radius 181 to 187 (+6 px); text radius 204 to 207 (+3 px).
+  Top weather/bottom date and the 18-degree / 30-degree (60%) proportions remain.
+  Main clock, icons, stroke thickness, sweep animation and sparse AOD are retained.
+- Moved native fallback date down slightly and updated its hit-bound dimensions
+  to clear the outward arc while fitting the airy screen's bottom edge.
+- Python assets regenerated; host checks pass maximum-value glyphs, native units,
+  full hand/arc/dot clearance, screen corners, tap regions, date and AOD lifecycle.
+- Zeus build attempted; startup remains blocked by spawnSync cmd.exe EPERM.
+  No 0.11.1 package or hardware validation is claimed in this session.
+
+## Top weather and bottom date, version 0.11.0 — 2026-11-15
+
+- Centered native weather above the dial (12 o'clock) and curved month/day below
+  it (6 o'clock). Their concentric arcs now span 18 degrees, exactly 60% of the
+  30-degree side arcs. Radius 181 and rounded 6 px stroke remain unchanged.
+- Current temperature is horizontal on the top tangent, with native signed
+  low/high values beside the arc ends and the condition icon inside the arc.
+  The calendar icon centers inside the bottom arc above the curved date.
+- Fixed progress cap math for variable arc sweeps and gradient cropping across
+  cardinal extrema; otherwise the new short weather arc's crown would be clipped.
+- Adjusted native fallback areas and calendar hit bounds so all tap regions fit
+  without overlap, including airy and maximum signed/health values.
+- Python assets/design renders generated; host checks pass pole placement,
+  60% sweep ratios, short-arc progress caps, gradient bounds, native units, date
+  rollover, hand/rounded-screen clearance, tap coverage and AOD lifecycle.
+- Zeus build attempted and failed at startup with spawnSync cmd.exe EPERM.
+  No 0.11.0 package or simulator/hardware execution is claimed here.
+
+## Weather endpoint labels, version 0.10.2 — 2026-11-15
+
+- Positioned low/high immediately beyond the arc's two end caps, approximately
+  18 px from each endpoint along its tangent. Centered the current-temperature
+  native widget so changing signs/digits/units preserves its anchor.
+- Retained real native current/low/high bindings and checked signed field capacity,
+  arc/ink clearance, rounded-screen bounds and touch coverage. Python design
+  renderer now supports center alignment to match the runtime layout.
+- Live temperature rotation remains unimplemented: TEXT_IMG has no documented
+  angle/curve property, and the legacy WEATHER sensor exposes forecast bounds,
+  not a numeric current reading for the per-glyph renderer used by the calendar.
+  No guessed getter, fake value, snapshot trick or undocumented property was added.
+- Host validation passes. Zeus build attempted and again fails at startup with
+  spawnSync cmd.exe EPERM; no 0.10.2 package or hardware validation is claimed.
+
+## Arc-relative icon and weather placement, version 0.10.1 — 2026-11-15
+
+- Repositioned the four icons to symmetric anchors just inside their respective
+  arc centers. Preserved enlarged native tap regions over icons and curved text.
+- Moved low/high above the sides of the weather arc and current temperature into
+  the upper position between them; removed the compact-header separator.
+- Temperature text remains upright. Checked IMG_LEVEL, IMG_PROGRESS and
+  IMG_POINTER official documentation: none provides a documented rotated native
+  numeric-temperature label. TEXT_IMG has no documented rotation property, and
+  WEATHER still lacks a documented numeric current-temperature getter.
+  The requested temperature rotation/curvature is not implemented.
+- Python preview/resources regenerated. Host checks pass icon symmetry, native
+  unit bindings, signed field capacity, actual temperature ink versus arc
+  clearance, rounded display, tap coverage, curved date and AOD lifecycle.
+- Zeus build attempted and blocked at startup by spawnSync cmd.exe EPERM.
+  No 0.10.1 package or hardware validation is claimed here.
+
+## Curved date and outward arcs, version 0.10.0 — 2026-11-15
+
+- Moved gauges from radius 169 to 181 (+12 px), and curved lettering from 192 to
+  204 (+12 px), preserving the 6 px rounded stroke and central clock geometry.
+- Added curved month/day with original uppercase glyphs and live local Date,
+  five-second awake refresh/resume, native IMG_DATE fallback and extended calendar
+  tap bounds. Upper calendar/condition icons align beside their respective arcs.
+- Native current/low/high weather text remains upright: no documented numeric
+  current-temperature getter or native text rotation exists in this runtime.
+  A user choice about this weather compromise was requested and remains pending;
+  live native unit-aware readings are preserved in the meantime.
+- Host checks pass all month labels, leap/invalid dates, rotated glyph corners,
+  rounded display, expanded taps, icon symmetry, native temperature ink clearance,
+  gradient bounds, native fallback and AOD lifecycle. Python assets regenerated.
+- Zeus packaging still encounters the session's cmd.exe EPERM startup failure;
+  no simulator/hardware execution is claimed.
+
+## Smaller aligned complications, version 0.9.2 — 2026-11-15
+
+- Reduced reading type from 22 to 19 px, date from 26 to 22 px, headers/range
+  from 12 to 10 px. Icons reduced to 18 x 16 (calendar/activity/battery) and
+  26 x 22 (weather). Kept the clock and 6 px gauge proportions.
+- Curved values use a 192 px radius, smaller padded cells and 1.5 px spacing.
+  Lower icon positions mirror; upper icons mirror and share optical centers.
+  Shifted upper information inward from the screen edge and retained a shared
+  date/current-temperature baseline. Existing generous tap regions are retained.
+- Python asset generation and host validation pass. Zeus build was attempted and
+  again failed during startup with spawnSync cmd.exe EPERM; no 0.9.2 device package
+  was produced here. Device validation and packaging require the user's working shell.
+
+## Grouped weather header, version 0.9.1 — 2026-11-15
+
+- Replaced detached low/high endpoint labels with a single cool/warm forecast row
+  beside the weather icon, aligned with the calendar month. Upper icon centers
+  now mirror across the display. Date/current-temperature ink baselines match.
+- Retained 6 px rounded gauges, smooth gradient, walking icon, tangential live
+  step/battery glyphs, expanded tap regions, 20 ms sweep target and sparse AOD.
+- Native date/temperature stay upright; their documented widgets lack curved
+  transforms. Real device FPS is not established by the requested timer interval.
+- Checks cover signed forecast field capacity, separator placement, icon symmetry,
+  native bindings, hand/arc clearance, curved glyphs, fallback and AOD lifecycle.
+- Package build remains subject to the session's Zeus cmd.exe EPERM limitation;
+  a successful local build and Bip 6 installation are still required.
+
+## Refined circular complications, version 0.9.0 — 2026-11-15
+
+- Thickened concentric gauges from 3 to 6 px, radius 169, original rounded caps.
+  Weather uses a smooth Python-generated blue-to-orange gradient, with explicit
+  IMG bounds so replacing the transparent placeholder cannot clip the scale.
+- STEP/BATTERY now use individually rotated live sensor glyphs on a 196 px radius.
+  A new walking-person icon replaces footprints. Missing sensor data clears old
+  values; native fallback remains configurable. Tap regions include curved text.
+- Calendar/weather icons share optical centers and current/date reading baselines.
+  Repositioned daily endpoint numbers with cool/warm glyphs. Native date/weather
+  remain upright because those widgets have no documented curve transform.
+- Seconds now request 20 ms updates instead of 50 ms, always from actual time;
+  real FPS/rotation precision and battery impact require hardware measurement.
+- Host checks cover glyph corners, rounded display, all slots and both layouts,
+  missing/zero values, gradient continuity/bounds, native fallback and AOD lifecycle.
+- Zeus build attempted again: startup fails with spawnSync cmd.exe EPERM. No 0.9.0
+  device package was produced here. Build and test through the user's working shell.
+
 ## Concentric arcs and weather range, version 0.8.1 — 2026-11-15
 
 - Replaced independent corner circles with short arcs concentric with the clock:

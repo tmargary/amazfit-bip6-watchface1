@@ -42,7 +42,7 @@ export function createSweepSeconds(layout) {
     resume() {
       if (destroyed || !awake()) return
       draw()
-      if (handle === null) handle = timer.createTimer(50, 50, tick, {})
+      if (handle === null) handle = timer.createTimer(20, 20, tick, {})
     },
     pause,
     destroy() { destroyed = true; pause() }
