@@ -1,4 +1,5 @@
-// Individual IMG glyphs follow the dial; no undocumented TEXT_IMG transforms.
+// Python bakes rotation into small PNGs using the preview's geometry.
+// Runtime IMG widgets only position pixels; no firmware rotation/pivot required.
 export function curvedGlyphs(layout, index, text) {
   const middle = index === -1 ? 90 : [135, 45, 270][index]
   const upper = index === 2
@@ -12,17 +13,17 @@ export function curvedGlyphs(layout, index, text) {
     const x = layout.center.x + 207 * Math.cos(radians)
     const y = layout.center.y + 207 * Math.sin(radians)
     cursor += width + 1.25
-    return { src: text[i] === '%' ? 'images/analog/percent.png' : /[A-Z]/.test(text[i]) ?
-      `images/analog/letters/${text[i]}.png` : `images/analog/metric/${text[i]}.png`,
-      pos_x: x - width / 2, pos_y: y - 11, center_x: x, center_y: y,
-      angle: angle + (upper ? 90 : -90) }
+    const kind = index === -1 ? 'date' : index === 0 ? 'step' : 'battery'
+    const character = text[i] === '%' ? 'percent' : text[i]
+    return { src: `images/analog/curved/${kind}-${text.length}-${i}-${character}.png`,
+      x: Math.round(x - 18), y: Math.round(y - 18), w: 36, h: 36 }
   })
 }
 
 export function createCurvedMetric(layout, index, name) {
   let sensor
   const images = Array.from({ length: name === 'STEP' ? 5 : 4 }, () => hmUI.createWidget(hmUI.widget.IMG, {
-    x: 0, y: 0, w: 390, h: 450, src: 'images/analog/tap.png',
+    x: 0, y: 0, w: 36, h: 36, src: 'images/analog/tap.png',
     show_level: hmUI.show_level.ONLY_NORMAL
   }))
   const refresh = () => {
@@ -36,8 +37,7 @@ export function createCurvedMetric(layout, index, name) {
     } catch (_) {}
     const glyphs = curvedGlyphs(layout, index, text)
     images.forEach((image, i) => image.setProperty(hmUI.prop.MORE, {
-      x: 0, y: 0, w: 390, h: 450,
-      pos_x: 0, pos_y: 0, center_x: 0, center_y: 0, angle: 0,
+      x: 0, y: 0, w: 36, h: 36,
       src: 'images/analog/tap.png', show_level: hmUI.show_level.ONLY_NORMAL,
       ...glyphs[i]
     }))

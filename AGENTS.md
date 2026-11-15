@@ -1,5 +1,15 @@
 # Project conventions
 
+Runtime placement correction: curved step, battery and date glyphs now use
+36 x 36 PNG tiles under images/analog/curved/, with rotation baked by Python
+using the same paint_curved_cell helper as the preview. Use plain IMG x/y/w/h
+placement for these labels, never full-screen rotated IMG glyph widgets.
+The native weather marker is disabled: its temperature normalization has not
+been verified on Bip 6. The preview must not illustrate that dot while disabled.
+Keep complete geometry/resources/bindings in dynamic MORE updates. Host previews
+do not establish physical-device rendering correctness. Regenerate assets through
+the normal build before installation after changing these generators.
+
 This is an Amazfit Bip 6 watch face, using JavaScript for the Zepp runtime and
 Python for reproducible original graphics. Use only documented watch face APIs.
 Do not substitute Mini Program APIs or invent sensor fields. Keep host-only Node

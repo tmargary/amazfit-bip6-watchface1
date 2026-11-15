@@ -439,7 +439,7 @@ ctx.face.build()
 assert(!widgets.some(w=>w.widgetType==='ARC_PROGRESS'))
 assert(!widgets.some(w=>w.widgetType==='TEXT_IMG' && [data.WEATHER_LOW,data.WEATHER_HIGH].includes(w.type)))
 ctx.face.onDestroy()
-// The default curved layout uses real sensor values and per-glyph IMG rotation.
+// Curved labels use baked PNG rotation and plain positioned IMG widgets.
 for(const layoutName of ['minimal','airy']) {
   const layout=vm.runInContext(`layouts.${layoutName}`,ctx)
   const calendarIcon=asset('images/analog/icons/DATE.png'),weatherIcon=asset('images/analog/weather/partly-cloudy.png')
@@ -453,18 +453,17 @@ for(const layoutName of ['minimal','airy']) {
   }
   assert.equal(layout.slots[2].weatherGroup.gap,6,'Weather group retains a compact icon/text gap')
   for(const index of [-1,0,1,2]) {
-    const texts=index===-1?['JAN01','FEB29','MAR31','APR30','MAY31','JUN30','JUL31','AUG14','SEP30','OCT31','NOV30','DEC31']:['0','99999','100%']
+    const texts=index===-1?['JAN01','FEB29','MAR31','APR30','MAY31','JUN30','JUL31','AUG14','SEP30','OCT31','NOV30','DEC31']:index===0?['0','99999']:index===1?['0%','75%','100%']:[]
     for(const text of texts) {
       const glyphs=ctx.curvedGlyphs(layout,index,text)
       assert.equal(glyphs.length,text.length)
       for(const glyph of glyphs) {
         const size=asset(glyph.src)
-        assert.equal(glyph.center_x-glyph.pos_x,size.w/2,'Rotated glyph pivot must match the generated cell width')
-        assert.equal(glyph.center_y-glyph.pos_y,size.h/2,'Rotated glyph pivot must match the generated cell height')
-        const theta=glyph.angle*Math.PI/180
-        for(const dx of [-size.w/2,size.w/2]) for(const dy of [-size.h/2,size.h/2]) {
-          const x=glyph.center_x+dx*Math.cos(theta)-dy*Math.sin(theta)
-          const y=glyph.center_y+dx*Math.sin(theta)+dy*Math.cos(theta)
+        assert.equal(size.w,36);assert.equal(size.h,36)
+        assert.equal(glyph.angle,undefined,'Label rotation must be baked into PNGs')
+        for(let py=0;py<size.h;py++) for(let px=0;px<size.w;px++) {
+          if(!size.pixels[py*(1+size.w*4)+1+px*4+3]) continue
+          const x=glyph.x+px,y=glyph.y+py
           bounds(x,y,{w:0,h:0})
           const nearX=Math.min(304,Math.max(86,x)),nearY=Math.min(364,Math.max(86,y))
           assert(Math.hypot(x-nearX,y-nearY)<86,'Rotated glyph clips a rounded corner')
@@ -495,11 +494,11 @@ stepReading.current=8670;stepReading.target=10000;batteryReading.current=75
 vm.runInContext('config.gauges=true;config.curvedDetails=true;config.calendarShortcut=true',ctx)
 ctx.face.build()
 assert.deepEqual(widgets.filter(w=>w.widgetType==='TEXT_IMG').map(w=>w.type),[data.WEATHER_CURRENT,data.WEATHER_LOW,data.WEATHER_HIGH])
-const curvedImages=widgets.filter(w=>w.widgetType==='IMG' && w.w===390 && w.h===450 &&
-  (/\/metric\/\d.png$/.test(w.src) || w.src==='images/analog/percent.png'))
+const curvedImages=widgets.filter(w=>w.widgetType==='IMG' && w.w===36 && w.h===36 &&
+  /\/curved\/.*-(\d|percent).png$/.test(w.src))
 assert.equal(curvedImages.length,9)
 assert(!widgets.some(w=>w.widgetType==='IMG_DATE'),'Default date must follow the arc')
-assert.equal(widgets.filter(w=>w.src && w.src.includes('/letters/')).length,3)
+assert.equal(widgets.filter(w=>w.src && /\/curved\/date-5-\d-[A-Z].png$/.test(w.src)).length,3)
 assert.equal(ctx.curvedDateLabel(new Date(2024,1,29)),'FEB29')
 assert.equal(ctx.curvedDateLabel(new Date(2026,0,1)),'JAN01')
 assert.equal(ctx.curvedDateLabel(new Date(NaN)),'')
@@ -524,11 +523,7 @@ for(const src of temperatureAssets) {
   assert(currentTemperature.y+lastInk<dotY-3.6,'Native temperature ink must clear the top dot marker')
 }
 const nativeMarker=widgets.find(w=>w.widgetType==='IMG_POINTER')
-assert(nativeMarker && nativeMarker.type===data.WEATHER_CURRENT)
-assert.equal(nativeMarker.start_angle,-9);assert.equal(nativeMarker.end_angle,9)
-assert.equal(nativeMarker.invalid_visible,0);assert.equal(nativeMarker.show_level,1)
-assert.equal(nativeMarker.center_x,195);assert.equal(nativeMarker.center_y,229)
-assert.equal(nativeMarker.y-4,187,'Dot must rotate on the weather arc radius')
+assert.equal(nativeMarker,undefined,'Unverified temperature pointer must remain disabled')
 const stepsIcon=widgets.find(w=>w.src==='images/analog/icons/STEP.png')
 const batteryIcon=widgets.find(w=>w.src==='images/analog/icons/BATTERY.png')
 assert.equal(stepsIcon.x+9+batteryIcon.x+9,390)
@@ -545,13 +540,13 @@ const monthCaps=widgets.filter(w=>w.src==='images/analog/cap-DATE.png')
 const monthEnd=ctx.arcPoint(shortDate,monthGauge.start_angle)
 assert(Math.hypot(monthCaps[1].x+3-monthEnd.x,monthCaps[1].y+3-monthEnd.y)<0.001,'Short-arc cap must use its actual 18-degree sweep')
 assert.equal(dateIcon.show_level,1)
-assert(curvedImages.every(w=>w.show_level===1 && Number.isFinite(w.angle)))
+assert(curvedImages.every(w=>w.show_level===1 && w.angle===undefined))
 stepReading.current=null
 const liveTick=[...scheduled.values()].find(t=>t.repeat===5000).callback
 liveTick()
 assert(curvedImages.slice(0,4).every(w=>w.src==='images/analog/tap.png'),'Invalid steps must clear the previous reading')
 stepReading.current=0;liveTick()
-assert(curvedImages.some(w=>w.src==='images/analog/metric/0.png'),'Zero steps must remain visible')
+assert(curvedImages.some(w=>w.src==='images/analog/curved/step-1-0-0.png'),'Zero steps must remain visible')
 ctx.face.onDestroy();assert.equal(scheduled.size,0)
 // Calendar fill grows from the left cap to the right across a real month.
 const runtimeDate=vm.runInContext('Date',ctx)

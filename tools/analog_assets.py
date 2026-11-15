@@ -201,6 +201,38 @@ def gradient_art(index):
     return art,left,top
 
 
+def paint_curved_cell(art, character, width, cx, cy, rotation):
+    cell=Art(width,22)
+    glyph=rasterize(character,9 if character.isalpha() else 15,ACCENT if character.isalpha() else INK,SCALE,weight=600)
+    cell.canvas.paste(glyph,0 if character=='%' else (width*SCALE-glyph.w)//2,(8 if character.isalpha() else GLYPH_PAD)*SCALE)
+    extent=math.hypot(width,22)/2+1
+    for yy in range(max(0,math.floor((cy-extent)*SCALE)),min(art.h*SCALE,math.ceil((cy+extent)*SCALE))):
+        for xx in range(max(0,math.floor((cx-extent)*SCALE)),min(art.w*SCALE,math.ceil((cx+extent)*SCALE))):
+            dx=(xx+.5)/SCALE-cx;dy=(yy+.5)/SCALE-cy
+            sx=int((dx*math.cos(rotation)+dy*math.sin(rotation)+width/2)*SCALE)
+            sy=int((-dx*math.sin(rotation)+dy*math.cos(rotation)+11)*SCALE)
+            if 0<=sx<width*SCALE and 0<=sy<22*SCALE:
+                p=(sy*width*SCALE+sx)*4
+                if cell.canvas.data[p+3]: art.canvas.rect(xx,yy,1,1,cell.canvas.data[p:p+4])
+
+
+def generate_curved_glyphs():
+    # Length and slot determine rotation, so only a few hundred small tiles are
+    # needed instead of a separate image for every possible step count/date.
+    for kind,middle,lengths in [('step',135,range(1,6)),('battery',45,range(2,5)),('date',90,[5])]:
+        for length in lengths:
+            widths=[11 if kind=='date' and i<3 else 19 if kind=='battery' and i==length-1 else 12 for i in range(length)]
+            cursor=-(sum(widths)+1.25*(length-1))/2
+            for i,width in enumerate(widths):
+                angle=middle-(cursor+width/2)/207*180/math.pi
+                characters=sorted(set('JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC')) if kind=='date' and i<3 else '%' if kind=='battery' and i==length-1 else '0123456789'
+                for character in characters:
+                    tile=Art(36,36)
+                    paint_curved_cell(tile,character,width,18,18,math.radians(angle-90))
+                    tile.save(f'curved/{kind}-{length}-{i}-{"percent" if character=="%" else character}.png')
+                cursor+=width+1.25
+
+
 def curved_preview(art,text,middle):
     widths=[19 if c=='%' else 11 if c.isalpha() else 12 for c in text]
     cursor=-(sum(widths)+1.25*(len(text)-1))/2
@@ -209,18 +241,7 @@ def curved_preview(art,text,middle):
         cx=195+207*math.cos(math.radians(angle))
         cy=225+207*math.sin(math.radians(angle))
         rotation=math.radians(angle+(90 if middle>180 else -90))
-        cell=Art(width,22)
-        glyph=rasterize(character,9 if character.isalpha() else 15,ACCENT if character.isalpha() else INK,SCALE,weight=600)
-        cell.canvas.paste(glyph,0 if character=='%' else (width*SCALE-glyph.w)//2,(8 if character.isalpha() else GLYPH_PAD)*SCALE)
-        extent=math.hypot(width,22)/2+1
-        for yy in range(math.floor((cy-extent)*SCALE),math.ceil((cy+extent)*SCALE)):
-            for xx in range(math.floor((cx-extent)*SCALE),math.ceil((cx+extent)*SCALE)):
-                dx=(xx+.5)/SCALE-cx;dy=(yy+.5)/SCALE-cy
-                sx=int((dx*math.cos(rotation)+dy*math.sin(rotation)+width/2)*SCALE)
-                sy=int((-dx*math.sin(rotation)+dy*math.cos(rotation)+11)*SCALE)
-                if 0<=sx<width*SCALE and 0<=sy<22*SCALE:
-                    p=(sy*width*SCALE+sx)*4
-                    if cell.canvas.data[p+3]: art.canvas.rect(xx,yy,1,1,cell.canvas.data[p:p+4])
+        paint_curved_cell(art,character,width,cx,cy,rotation)
         cursor+=width+1.25
 
 
@@ -291,9 +312,7 @@ def main():
             # Forecast range, not fabricated current-temperature progress.
             gradient,left,top=gradient_art(2)
             preview.canvas.paste(gradient.canvas,left*SCALE,top*SCALE)
-            # Illustrative pointer position only: firmware controls its live scale.
-            preview.circle(195,38,4,(0,0,0,255))
-            preview.circle(195,38,2.6,IVORY)
+            # No live marker: legacy native temperature normalization is unknown.
             preview.canvas.paste(make_icon('DATE').canvas,186*SCALE,387*SCALE)
             curved_preview(preview,'AUG14',90)
             for name,x,y in [('STEP',64,319),('BATTERY',308,319)]:
@@ -376,6 +395,7 @@ def main():
             glyph.canvas.paste(rendered,0,GLYPH_PAD*SCALE)
         glyph.save(f'{name}.png')
     generate_weather_font()
+    generate_curved_glyphs()
     previews['awake'].save(ROOT/'artifacts/preview.png')
     combined=Canvas(820,500,(10,12,12,255))
     combined.paste(previews['awake'],10,25)

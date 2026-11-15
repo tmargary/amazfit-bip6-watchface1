@@ -5,7 +5,7 @@ export const config = {
   secondHand: true,
   smoothSeconds: true,
   gauges: true,
-  nativeWeatherMarker: true,
+  nativeWeatherMarker: false, // Firmware temperature normalization is unverified.
   curvedDetails: true,
   aod: true,
   date: true,
