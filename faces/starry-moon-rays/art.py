@@ -35,7 +35,7 @@ def draw_night_dial(art, x, y, asleep):
 def dial_with_details(art, x, y, asleep):
     draw_night_dial(art, x, y, asleep)
     for i, (sx, sy) in enumerate(TWINKLERS):
-        art.paste(twinkle_star(3 if i % 5 == 0 else 2).finish(), sx-7, sy-7)
+        art.paste(twinkle_star(1 if i % 5 == 0 else .48).finish(), sx-7, sy-7)
     art.paste(moon_art(11).finish(), *MOON)
     draw_date(art, DATE_INK)
 

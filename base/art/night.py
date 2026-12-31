@@ -72,19 +72,20 @@ def star(art, x, y, radius, light, color=(235, 241, 255), glow=0):
         for px in range(math.floor(x)-reach, math.floor(x)+reach+1):
             dx, dy = px+.5-x, py+.5-y
             value = math.exp(-(dx*dx+dy*dy)/(2*radius*radius))
-            if glow:  # Fine four-point sparkle.
-                value += .55*math.exp(-abs(dx)/(glow*.3))*math.exp(-dy*dy/.5)
-                value += .55*math.exp(-abs(dy)/(glow*.3))*math.exp(-dx*dx/.5)
+            if glow > .1:  # Fine four-point sparkle, growing in smoothly.
+                strength = .55*min(1, glow/5)
+                value += strength*math.exp(-abs(dx)/(glow*.3))*math.exp(-dy*dy/.5)
+                value += strength*math.exp(-abs(dy)/(glow*.3))*math.exp(-dx*dx/.5)
             art.blend(px, py, color, min(1, value*light))
 
 
-TWINKLES = [(.6, .3, 0), (.8, .55, 0), (.95, .8, 5), (1.15, 1, 7)]
+STAR_FRAMES = 24  # Must match starFrames in base/runtime/twinkle.js.
 
 
 def twinkle_star(level):
+    """Star at brightness `level`, 0 (faint) to 1 (sparkling)."""
     art = SmoothArt(15, 15)
-    radius, light, glow = TWINKLES[level]
-    star(art, 7.5, 7.5, radius, light, glow=glow)
+    star(art, 7.5, 7.5, .6+.55*level, .25+.75*level, glow=7*max(0, level-.25)/.75)
     return art
 
 
@@ -132,5 +133,5 @@ def save_moons(out, count=30):
 
 
 def save_twinkles(out):
-    for level in range(len(TWINKLES)):
-        twinkle_star(level).save(out/f'star/{level}.png')
+    for frame in range(STAR_FRAMES):
+        twinkle_star(frame/(STAR_FRAMES-1)).save(out/f'star/{frame}.png')
