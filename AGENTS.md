@@ -18,7 +18,12 @@ The repository holds several faces sharing one base. See README.md for commands.
 - For thin or rotated lines use SmoothArt (base/art/smooth.py), not Art. The user
   found Rays 0.1 pixelated on the watch: 390 x 450 is the panel's physical limit,
   so soften edges and avoid strokes under about 2 px instead.
-- rays: tapers, marker track and rays are drawn in faces/rays/art.py. The weekday
+- starry-moon-rays: sky, stars and moon are in base/art/night.py; moon.js computes the
+  phase from the date (tested against published times) and twinkle.js swaps small
+  star images on its own awake-only ticker. Packaged images are palettized to 256
+  colors, so colorful opaque dials should pass limit_colors() first.
+- Ray dial (rays, starry-moon-rays): tapers, markers and rays are in base/art/rays.py,
+  positions in base/runtime/ray-layout.js. The weekday
   comes from the local Date because IMG_WEEK's array order is undocumented.
 
 Everything below was written for the Still face when it was the whole repository.

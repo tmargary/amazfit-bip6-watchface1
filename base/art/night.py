@@ -1,0 +1,136 @@
+"""Night sky, stars and moon phases."""
+import math
+import random
+
+from smooth import SmoothArt
+
+
+def limit_colors(art, count=250):
+    """Median cut for an opaque SmoothArt. Packaged images hold 256 colors;
+    choosing them here keeps the dark sky gradient smooth."""
+    seen = {}
+    for r, g, b, _ in art.data:
+        key = (round(r), round(g), round(b))
+        seen[key] = seen.get(key, 0)+1
+    boxes = [list(seen)]
+    while len(boxes) < count:
+        def spread(box):
+            return max(max(c[i] for c in box)-min(c[i] for c in box) for i in range(3))
+        box = max(boxes, key=lambda b: spread(b)*math.sqrt(math.log(1+sum(seen[c] for c in b))))
+        if spread(box) == 0: break
+        axis = max(range(3), key=lambda i: max(c[i] for c in box)-min(c[i] for c in box))
+        box.sort(key=lambda c: c[axis])
+        half, run, cut = sum(math.sqrt(seen[c]) for c in box)/2, 0, 1
+        for i, c in enumerate(box):
+            run += math.sqrt(seen[c])
+            if run >= half:
+                cut = max(1, min(len(box)-1, i))
+                break
+        boxes.remove(box)
+        boxes += [box[:cut], box[cut:]]
+    table = {}
+    for box in boxes:
+        total = sum(seen[c] for c in box)
+        mean = tuple(round(sum(c[i]*seen[c] for c in box)/total) for i in range(3))
+        table.update((c, mean) for c in box)
+    art.data = [(*table[(round(r), round(g), round(b))], 1.0) for r, g, b, _ in art.data]
+
+
+def paint_sky(art, seed=6):
+    """Deep blue glow with a faint diagonal star band, black toward the corners."""
+    rng = random.Random(seed)
+    for y in range(art.h):
+        for x in range(art.w):
+            u, v = (x-art.w/2)/(art.w/2), (y-art.h/2)/(art.h/2)
+            fade = max(0, 1-(abs(u)**3+abs(v)**3)**(2/3)*.92)
+            band = math.exp(-((u*.8+v*.62+.12*math.sin(3*u))/.34)**2)
+            # Dither hides steps between the few available dark blues.
+            noise = rng.random()-.5
+            art.data[y*art.w+x] = (*(max(0, min(255, c+noise)) for c in (
+                (5+13*band)*fade, (8+13*band)*fade, (24+30*band)*fade)), 1.0)
+
+
+def paint_stars(art, count=230, clear=(), seed=11):
+    """Scattered stars, denser along the band. clear: (x, y, radius) kept empty."""
+    rng = random.Random(seed)
+    tints = [(255, 255, 255), (205, 222, 255), (175, 203, 255), (255, 236, 208)]
+    placed = 0
+    while placed < count:
+        x, y = rng.uniform(6, art.w-6), rng.uniform(6, art.h-6)
+        u, v = (x-art.w/2)/(art.w/2), (y-art.h/2)/(art.h/2)
+        band = math.exp(-((u*.8+v*.62+.12*math.sin(3*u))/.34)**2)
+        if rng.random() > .35+.65*band: continue
+        if any(math.hypot(x-cx, y-cy) < r for cx, cy, r in clear): continue
+        size = rng.random()**5  # Many faint stars, few bright ones.
+        star(art, x, y, .55+.75*size, .25+.65*size, rng.choice(tints))
+        placed += 1
+
+
+def star(art, x, y, radius, light, color=(235, 241, 255), glow=0):
+    reach = math.ceil(radius*3+glow)
+    for py in range(math.floor(y)-reach, math.floor(y)+reach+1):
+        for px in range(math.floor(x)-reach, math.floor(x)+reach+1):
+            dx, dy = px+.5-x, py+.5-y
+            value = math.exp(-(dx*dx+dy*dy)/(2*radius*radius))
+            if glow:  # Fine four-point sparkle.
+                value += .55*math.exp(-abs(dx)/(glow*.3))*math.exp(-dy*dy/.5)
+                value += .55*math.exp(-abs(dy)/(glow*.3))*math.exp(-dx*dx/.5)
+            art.blend(px, py, color, min(1, value*light))
+
+
+TWINKLES = [(.6, .3, 0), (.8, .55, 0), (.95, .8, 5), (1.15, 1, 7)]
+
+
+def twinkle_star(level):
+    art = SmoothArt(15, 15)
+    radius, light, glow = TWINKLES[level]
+    star(art, 7.5, 7.5, radius, light, glow=glow)
+    return art
+
+
+# Soft dark plains as (x, y, radius, depth) on a unit disk, loosely like the real ones.
+MARIA = [(-.32, -.42, .30, .34), (.20, -.38, .20, .30), (.40, -.16, .22, .34), (-.55, -.02, .30, .30),
+         (-.28, .30, .22, .24), (.66, -.30, .11, .30), (.62, .06, .15, .24), (-.02, -.08, .16, .14)]
+RAYS = [(-.10, .66, .09), (-.36, .02, .06), (.34, .52, .06)]  # Bright craters.
+
+
+def moon_art(index, count=30, radius=33, size=84):
+    """Phase image: 0 is new, count/2 full, lit on the right while waxing."""
+    art = SmoothArt(size, size)
+    angle = 2*math.pi*index/count
+    lit_share = (1-math.cos(angle))/2
+    for y in range(size):
+        for x in range(size):
+            u, v = (x+.5-size/2)/radius, (y+.5-size/2)/radius
+            distance = math.hypot(u, v)
+            if distance > 1:
+                # Faint halo, stronger when more of the moon is lit.
+                halo = .20*lit_share*max(0, 1-(distance-1)*radius/8)**2
+                if halo > .01: art.blend(x, y, (150, 175, 225), halo)
+            cover = max(0, min(1, (1-distance)*radius/1.5+.5))
+            if not cover: continue
+            z = math.sqrt(max(0, 1-min(1, distance)**2))
+            tone = 1-.16*(1-z)
+            for mx, my, r, depth in MARIA:
+                tone -= depth*math.exp(-(((u-mx)**2+(v-my)**2)/(r*r))**1.6)*.75
+            for mx, my, r in RAYS:
+                tone += .13*math.exp(-((u-mx)**2+(v-my)**2)/(r*r))
+            sun = u*math.sin(angle)-z*math.cos(angle)
+            t = max(0, min(1, (sun+.03)/.22))
+            light = t*t*(3-2*t)
+            tone = max(0, min(1.05, tone))
+            # Dark side keeps a little earthshine, so the disk stays readable.
+            color = [min(255, dark*tone*(1-light)+bright*tone*light)
+                     for dark, bright in zip((26, 31, 50), (246, 240, 224))]
+            art.blend(x, y, color, cover)
+    return art
+
+
+def save_moons(out, count=30):
+    for index in range(count):
+        moon_art(index, count).save(out/f'moon/{index}.png')
+
+
+def save_twinkles(out):
+    for level in range(len(TWINKLES)):
+        twinkle_star(level).save(out/f'star/{level}.png')

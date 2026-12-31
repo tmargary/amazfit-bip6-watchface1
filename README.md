@@ -6,6 +6,7 @@ Several watch faces built from one shared base.
 |---|---|
 | [still](faces/still/README.md) | Dot dial with weather, steps, battery and date on concentric arcs |
 | rays | Fading radial lines, rectangular marker track, amber seconds hand, day and weekday |
+| starry-moon-rays | The ray dial over a night sky with twinkling stars and the current moon phase |
 
 ```
 base/runtime/   shared watch code: clock, seconds, weather, gauges, date, shortcuts, lifecycle

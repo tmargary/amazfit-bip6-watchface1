@@ -2,13 +2,7 @@ import { createFace } from '../../base/runtime/face'
 import { createClock, createDial, createHands } from '../../base/runtime/clock'
 import { createDayWeekday } from '../../base/runtime/date'
 import { createCalendarButton } from '../../base/runtime/shortcuts'
-
-// Sizes and pivots must match faces/rays/art.py.
-const layout = {
-  center: { x: 195, y: 225 }, dial: { x: 0, y: 0 },
-  hands: { hour: { x: 9, y: 136 }, minute: { x: 9, y: 157 }, second: { x: 4, y: 176 } },
-  date: { dayX: 182, dayY: 306, digitWidth: 13, weekX: 167, weekY: 340 }
-}
+import { rayLayout as layout } from '../../base/runtime/ray-layout'
 
 WatchFace(createFace({
   name: 'Rays',
@@ -21,6 +15,6 @@ WatchFace(createFace({
     face.optional('date', () => face.onRefresh(createDayWeekday(layout.date)))
     face.driver(createHands(layout, false))
     face.optional('AOD', () => createClock(layout, true))
-    face.optional('calendar shortcut', () => createCalendarButton({ x: 160, y: 300, w: 70, h: 66 }))
+    face.optional('calendar shortcut', () => createCalendarButton(layout.dateTap))
   }
 }))
