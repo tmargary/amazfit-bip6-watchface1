@@ -44,8 +44,9 @@ Put code in `base/` once a second face needs it. A change there affects every
 face, so run the checks for all of them. Raise `version` in `face.json` for each
 new build you install.
 
-App IDs in `face.json` are local development placeholders. Each face needs a
-different one, and a registered ID before publishing.
+App IDs in `face.json` are for testing. Each face needs a different one;
+`npm run new` picks from 20000-30000, the range Zeus uses for new projects. Use an
+ID registered with Zepp before publishing.
 
 Images use Segoe UI on Windows and Helvetica Neue on macOS, so text differs
 slightly between them. macOS generation of the 0.13 images is untested.

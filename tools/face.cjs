@@ -54,7 +54,11 @@ const commands = {
   new() {
     if (!/^[a-z][a-z0-9-]*$/.test(id)) fail('Use lowercase letters, digits and dashes for the face id')
     if (fs.existsSync(faceDir(id))) fail(`faces/${id} already exists`)
-    const appId = Math.max(...listFaces().map(face => manifestFor(face).app.appId)) + 1
+    // Zeus gives new projects a random test ID in 20000-30000; do the same.
+    const used = listFaces().map(face => manifestFor(face).app.appId)
+    let appId
+    do appId = 20000 + Math.floor(Math.random() * 10001)
+    while (used.includes(appId))
     const name = rest.join(' ') || id
     fs.cpSync(path.join(root, 'base/template'), faceDir(id), { recursive: true })
     const face = { ...readJson(path.join(faceDir(id), 'face.json')), appId, name }
