@@ -1,5 +1,30 @@
 # Project conventions
 
+## Repository layout (read first)
+
+The repository holds several faces sharing one base. See README.md for commands.
+
+- base/runtime/: watch code used by faces. face.js owns lifecycle, failure
+  isolation and the periodic refresh; timers.js owns all awake-only timers. Do not
+  create timers or WIDGET_DELEGATE elsewhere.
+- base/art/: shared Python drawing. faces/<id>/: face.json, index.js, art.py,
+  optional config.js and checks.cjs, generated assets/ and artifacts/.
+- tools/face.cjs stages build/<id>/ as a normal Zeus project. Never edit build/.
+- Geometry shared by JavaScript and Python must match: defaultHands/layout.hands
+  with HANDS, and defaultArcs/layout.arcs with ARCS.
+- Imports must be single-line named imports; tools/project.cjs relies on it.
+- Every face needs a unique appId. Never change an installed face's appId.
+- After a base/ change run `npm run test <face>` for every face.
+- rays: tapers, marker track and rays are drawn in faces/rays/art.py. The weekday
+  comes from the local Date because IMG_WEEK's array order is undocumented.
+
+Everything below was written for the Still face when it was the whole repository.
+Device facts apply to all faces; design rules apply to Still. Read watchface/X.js
+as base/runtime/X.js (config.js and index.js are in faces/still/),
+tools/analog_assets.py as base/art/analog.py plus faces/still/art.py,
+tools/validate.cjs as faces/still/checks.cjs, and assets/bip-6/images/ as
+faces/still/assets/images/.
+
 Runtime placement correction: curved step, battery and date glyphs now use
 36 x 36 PNG tiles under images/analog/curved/, with rotation baked by Python
 using the same paint_curved_cell helper as the preview. Use plain IMG x/y/w/h

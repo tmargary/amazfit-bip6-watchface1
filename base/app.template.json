@@ -1,0 +1,54 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 0,
+    "appName": "",
+    "appType": "watchface",
+    "version": {},
+    "vender": "Local development",
+    "description": "",
+    "icon": "images/preview.png"
+  },
+  "permissions": [],
+  "runtime": {
+    "apiVersion": {
+      "minVersion": "1.0.0",
+      "target": "1.0.1",
+      "compatible": "1.0.0"
+    }
+  },
+  "targets": {
+    "bip-6": {
+      "module": {
+        "watchface": {
+          "path": "",
+          "main": 1,
+          "editable": 0,
+          "lockscreen": 1
+        }
+      },
+      "platforms": [
+        {
+          "name": "Bip 6 CN",
+          "deviceSource": 9765120
+        },
+        {
+          "name": "Bip 6",
+          "deviceSource": 9765121
+        },
+        {
+          "name": "Bip 6 variant",
+          "deviceSource": 10158337
+        }
+      ],
+      "designWidth": 390
+    }
+  },
+  "i18n": {
+    "en-US": {
+      "appName": ""
+    }
+  },
+  "defaultLanguage": "en-US",
+  "debug": false
+}

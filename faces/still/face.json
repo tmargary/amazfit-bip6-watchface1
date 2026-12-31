@@ -1,0 +1,6 @@
+{
+  "appId": 1000000,
+  "name": "Bip 6 Still",
+  "version": { "code": 31, "name": "0.13.0" },
+  "description": "Minimal analog watch face with quiet awake complications"
+}

@@ -1,14 +1,17 @@
 {
   "name": "bip6-modular-watchface",
-  "version": "0.12.1",
+  "version": "1.0.0",
   "private": true,
-  "zeppos": true,
   "scripts": {
-    "assets": "python tools/generate_assets.py",
-    "test": "node tools/validate.cjs",
-    "audit:package": "python tools/audit_package.py",
-    "build": "python tools/generate_assets.py && node tools/validate.cjs && zeus build && python tools/audit_package.py",
-    "dev": "zeus dev",
-    "preview": "zeus preview"
+    "faces": "node tools/face.cjs list",
+    "new": "node tools/face.cjs new",
+    "assets": "node tools/face.cjs assets",
+    "test": "node tools/face.cjs test",
+    "build": "node tools/face.cjs build",
+    "dev": "node tools/face.cjs dev",
+    "preview": "node tools/face.cjs preview"
+  },
+  "devDependencies": {
+    "@zeppos/zeus-cli": "1.10.0"
   }
 }

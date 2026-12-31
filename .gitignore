@@ -5,4 +5,5 @@ __pycache__/
 *.log
 .python-deps/
 *.tmp.png
-artifacts/font-probe.png
+faces/*/artifacts/font-probe.png
+build/

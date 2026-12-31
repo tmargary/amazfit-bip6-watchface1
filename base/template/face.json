@@ -1,0 +1,6 @@
+{
+  "appId": 0,
+  "name": "Template",
+  "version": { "code": 1, "name": "0.1.0" },
+  "description": "Amazfit Bip 6 watch face"
+}
