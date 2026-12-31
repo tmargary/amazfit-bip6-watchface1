@@ -15,6 +15,9 @@ The repository holds several faces sharing one base. See README.md for commands.
 - Imports must be single-line named imports; tools/project.cjs relies on it.
 - Every face needs a unique appId. Never change an installed face's appId.
 - After a base/ change run `npm run test <face>` for every face.
+- Zepp's PNG converter mangles the soft edges of some colors: (244, 246, 250) became
+  nearly solid, which made the hands jagged; close shades are fine. The package audit
+  compares edge opacity and fails the build when this happens.
 - For thin or rotated lines use SmoothArt (base/art/smooth.py), not Art. The user
   found Rays 0.1 pixelated on the watch: 390 x 450 is the panel's physical limit,
   so soften edges and avoid strokes under about 2 px instead.

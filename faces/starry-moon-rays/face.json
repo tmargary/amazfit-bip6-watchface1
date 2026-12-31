@@ -2,8 +2,8 @@
   "appId": 29181,
   "name": "Starry Moon Rays",
   "version": {
-    "code": 1,
-    "name": "0.1.0"
+    "code": 2,
+    "name": "0.1.1"
   },
   "description": "Night sky with twinkling stars, moon phase and a radial ray dial"
 }

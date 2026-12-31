@@ -1,9 +1,38 @@
 """Inspect actual Zeus ZAB/ZPK/device contents; never mistake previews for runtime tests."""
 import io
 import json
+import struct
 from pathlib import Path
 import sys
 import zipfile
+import zlib
+
+
+def pixels(png):
+    """Width, height and RGBA rows of a PNG written by base/art/canvas.py."""
+    width, height = struct.unpack('!2I', png[16:24])
+    position, data = 8, b''
+    while position < len(png):
+        size = struct.unpack('!I', png[position:position+4])[0]
+        if png[position+4:position+8] == b'IDAT':
+            data += png[position+8:position+8+size]
+        position += size + 12
+    raw, stride = zlib.decompress(data), width*4 + 1
+    return width, height, [raw[y*stride+1:(y+1)*stride] for y in range(height)]
+
+
+def edge_error(png, packaged):
+    """Mean opacity change, 0-255, of soft edge pixels after Zepp's conversion
+    to a 256-color TGA. Large values mean visibly jagged edges on the watch."""
+    if packaged[1:3] != b'\x01\x01':  # Not converted (tiny images stay PNG).
+        return 0
+    width, height, rows = pixels(png)
+    stride = struct.unpack('<H', packaged[12:14])[0]
+    palette = 18 + packaged[0]
+    indexes = palette + 1024
+    errors = [abs(packaged[palette + packaged[indexes+y*stride+x]*4 + 3] - rows[y][x*4+3])
+              for y in range(height) for x in range(width) if 0 < rows[y][x*4+3] < 255]
+    return sum(errors)/len(errors) if len(errors) >= 20 else 0
 
 
 def audit(project, filename):
@@ -38,6 +67,10 @@ def audit(project, filename):
                         name = 'assets/' + file.relative_to(assets).as_posix()
                         if name not in device.namelist() or not device.getinfo(name).file_size:
                             errors.append(f'Missing packaged resource: {name}')
+                            continue
+                        change = edge_error(file.read_bytes(), device.read(name))
+                        if change > 35:  # Mild cases, up to about 26, are not noticeable.
+                            errors.append(f'Packaging damaged soft edges by {change:.0f}/255: {name}. Try a slightly different color')
     if errors:
         raise ValueError('\n'.join(sorted(set(errors))))
     print('PASS: current package version, legacy runtime bootstrap, entry and required device resources.')

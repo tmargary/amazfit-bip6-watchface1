@@ -10,7 +10,8 @@ from system_font import rasterize
 
 SCALE = 4
 INK = (210, 214, 220, 255)
-IVORY = (244, 246, 250, 255)
+# Not (244, 246, 250): Zepp's PNG converter turns that color's soft edges solid.
+IVORY = (240, 242, 246, 255)
 ACCENT = (255, 149, 68, 255)
 SECOND_RED = (255, 59, 48, 255)
 TRACK = (23, 28, 32, 255)
