@@ -26,6 +26,30 @@ ctx.hmUI = { widget: { IMG_DATE: 'IMG_DATE', IMG_WEEK: 'IMG_WEEK' }, align: {}, 
 ctx.createAodDayWeekday(ctx.layout.date)
 assert.deepEqual(dates.map(([type, options]) => [type, options.show_level]), [['IMG_DATE', 2], ['IMG_WEEK', 2]])
 assert.equal(dates[1][1].week_en.map(src => src.match(/(\d)\.png/)[1]).join(''), '1234560')
+// Wake animation: covered while off, plays once per wake, always ends clear.
+const timers = new Map()
+let screen = 'WATCHFACE', now = 1e12, veil, nextTimer = 0
+ctx.Date = class extends Date { static now() { return now } }
+ctx.hmSetting = { screen_type: { WATCHFACE: 'WATCHFACE' }, getScreenType: () => screen }
+ctx.timer = { createTimer: (d, r, callback) => { timers.set(++nextTimer, callback); return nextTimer }, stopTimer: id => timers.delete(id) }
+ctx.hmUI = { widget: { IMG: 'IMG' }, prop: { MORE: 'MORE' }, show_level: { ONLY_NORMAL: 1 },
+  createWidget: (type, options) => { veil = { ...options }; return { setProperty: (_, values) => Object.assign(veil, values) } } }
+const reveal = ctx.createReveal(ctx.revealFrames)
+const frameShown = () => /reveal\/(\d+)/.test(veil.src) ? Number(veil.src.match(/reveal\/(\d+)/)[1]) : null
+const play = step => {
+  const frames = [frameShown()]
+  for (let i = 0; i < 100 && timers.size; i++) { now += step; [...timers.values()].forEach(tick => tick()); frames.push(frameShown()) }
+  assert.equal(frames[0], 0); assert.equal(frames.at(-1), null, 'Must end uncovered'); assert.equal(timers.size, 0)
+  return frames.slice(0, -1)
+}
+reveal.resume()
+const played = play(40)
+assert(played.every((frame, i) => i === 0 || frame - played[i - 1] <= 1), 'No skipped frames at full speed')
+reveal.resume(); assert.equal(timers.size, 0, 'Must not replay while awake')
+reveal.pause(); assert.equal(frameShown(), 0); screen = 'AOD'; reveal.resume(); assert.equal(timers.size, 0)
+screen = 'WATCHFACE'; reveal.resume(); play(300)
+reveal.pause(); reveal.resume(); now += 200; [...timers.values()].forEach(tick => tick()); reveal.pause(); reveal.resume(); play(40)
+for (let i = 0; i < ctx.revealFrames; i++) assert(fs.existsSync(path.join(__dirname, `assets/images/analog/reveal/${i}.png`)))
 // Star fades: no visible jumps, full range used, and little work per tick.
 const seen = new Set()
 let changes = 0, ticks = 0

@@ -17,6 +17,8 @@ TWINKLERS = [tuple(map(int, pair)) for pair in
 MOON_RADIUS = 62
 MOON_STYLE = {'radius': MOON_RADIUS, 'size': 132, 'dark': (13, 16, 28), 'bright': (150, 158, 180), 'halo': 0}
 ORBIT = 82  # Comet's distance from the center.
+AOD_DOT = (122, 126, 134)
+REVEAL_FRAMES = 16  # Must match revealFrames in config.js.
 GOLD = (255, 206, 138)
 SILVER = (232, 236, 244)
 DIM = (143, 147, 146)
@@ -57,7 +59,7 @@ def draw_night(art, x, y, asleep):
                                      *((px, py, 16) for px, py in hour_dots(x, y))])
     for i, (px, py) in enumerate(hour_dots(x, y)):
         quarter = i % 3 == 0
-        shade = (122, 126, 134) if asleep else (232, 238, 250) if quarter else (186, 196, 220)
+        shade = AOD_DOT if asleep else (232, 238, 250) if quarter else (186, 196, 220)
         art.circle(px, py, 3.6 if quarter else 2.6, shade)
     if not asleep: limit_colors(art)
 
@@ -86,6 +88,32 @@ def draw_hub(art, x, y, asleep):
     art.circle(x, y, 1.4, (0, 0, 0) if asleep else (8, 10, 18))
 
 
+def smooth_step(t):
+    t = max(0, min(1, t))
+    return t*t*(3-2*t)
+
+
+def reveal_frame(k):
+    """Cover for wake progress k, 0 to 1. At 0 it equals the always-on dial.
+    Light first spreads outward from the moon's rim, then the moon brightens."""
+    art = SmoothArt(390, 450)
+    dots = SmoothArt(390, 450)
+    for i, (px, py) in enumerate(hour_dots(195, 225)):
+        dots.circle(px, py, 2.6 if i % 3 else 3.6, AOD_DOT)
+    front = MOON_RADIUS-65+k*(.55+.45*k)*(330-MOON_RADIUS+65)
+    disk = 1-smooth_step((k-.4)/.6)
+    for y in range(450):
+        for x in range(390):
+            distance = math.hypot(x+.5-195, y+.5-225)
+            outside = smooth_step((distance-front)/75) if k else 1
+            inside = max(0, min(1, MOON_RADIUS+.5-distance))
+            cover = round((disk*inside+outside*(1-inside))*40)/40
+            if cover:
+                r, g, b, a = dots.data[y*390+x]
+                art.data[y*390+x] = (round(r*a), round(g*a), round(b*a), cover)
+    return art.finish()
+
+
 def draw_date(art, ink):
     for text, right in [('THU', 196), ('08', 221)]:
         label = Art(50, 16)
@@ -100,12 +128,13 @@ def aod_preview():
     return clock_preview(True, dial, draw_hand, draw_hub, SmoothArt).finish()
 
 
-def night_preview(index):
+def night_preview(index, cover=None):
     def dial(art, x, y, asleep):
         draw_night(art, x, y, asleep)
         for i, (sx, sy) in enumerate(TWINKLERS):
             art.paste(twinkle_star(1 if i == 1 else .48).finish(), sx-7, sy-7)
         art.paste(moon_art(index, **MOON_STYLE).finish(), *MOON)
+        if cover: art.paste(cover, 0, 0)
         draw_date(art, DATE_INK)
     return clock_preview(False, dial, draw_hand, draw_hub, SmoothArt).finish()
 
@@ -122,6 +151,11 @@ def generate(images, artifacts):
     save_weekdays(out, 10, 44, 16, AOD_DATE_INK, align='right', folder='week-sleep')
     save_moons(out, **MOON_STYLE)
     save_twinkles(out)
+    covers = [reveal_frame(i/REVEAL_FRAMES) for i in range(REVEAL_FRAMES)]
+    for i, cover in enumerate(covers): cover.save(out/f'reveal/{i}.png')
+    strip = Canvas(5*400+10, 470, (10, 12, 12, 255))
+    for i, frame in enumerate((0, 5, 8, 11, 14)): strip.paste(night_preview(11, covers[frame]), 10+i*400, 10)
+    strip.save(artifacts/'wake-animation.png')
     # The face near new moon, at a crescent and at full moon.
     sheet = Canvas(3*400+10, 470, (10, 12, 12, 255))
     awake = night_preview(11)

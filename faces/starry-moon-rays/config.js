@@ -1,5 +1,6 @@
 export const config = {
   twinkle: true,
+  wakeAnimation: true, // moonlight spreads from behind the moon on wake
   southernHemisphere: false // true mirrors the moon, as seen south of the equator
 }
 
@@ -10,6 +11,9 @@ export const layout = {
   date: { weekX: 152, weekY: 344, dayX: 201, dayY: 344, digitWidth: 10 },
   dateTap: { x: 150, y: 328, w: 90, h: 46 }
 }
+
+// Images in reveal/; must match REVEAL_FRAMES in art.py.
+export const revealFrames = 16
 
 // Top-left corner of the 132 x 132 moon image, centered on the dial.
 export const moonPosition = { x: 129, y: 159 }
