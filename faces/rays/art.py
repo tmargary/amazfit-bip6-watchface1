@@ -1,7 +1,8 @@
 """Rays: fading radial lines, a rectangular marker track and tapered hands."""
 import math
 
-from analog import IVORY, Art, clock_preview, save_clock, save_common, save_digits, save_weekdays
+from analog import IVORY, Art, clock_preview, save_clock, save_digits, save_weekdays
+from canvas import Canvas
 from smooth import SmoothArt
 
 AMBER = (255, 181, 46)
@@ -41,7 +42,7 @@ def draw_dial(art, x, y, asleep):
             def light(t):
                 distance = start+(end-start)*t
                 return RAY*min(1, (distance-start)/55, max(0, (240-distance)/45))
-            # One color with varying opacity: packaged images hold 256 colors.
+            # One color with varying strength: packaged images hold 256 colors.
             art.stroke([at(angle, start, 1.3), at(angle, end, 2)], MARK, light)
         if i % 5 == 0:
             art.stroke([at(angle, edge(INNER, angle), 2.8), at(angle, edge(OUTER, angle), 2.8)],
@@ -75,8 +76,8 @@ def awake_preview():
 def generate(images, artifacts):
     """Write images/ and return the (awake, AOD) design previews."""
     out = images/'analog'
-    save_common(out)
-    save_clock(out, *STYLE, hands=HANDS, dial_size=(390, 450), surface=SmoothArt)
+    Canvas(1, 1).save(out/'tap.png')
+    save_clock(out, *STYLE, hands=HANDS, dial_size=(390, 450), surface=SmoothArt, opaque=True)
     save_digits(out, 'date', 15, 13, 20, DATE_INK, weight=500)
     save_weekdays(out, 15, 56, 20, DATE_INK)
     return awake_preview().finish(), clock_preview(True, *STYLE, SmoothArt).finish()

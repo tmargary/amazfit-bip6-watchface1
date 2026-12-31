@@ -117,7 +117,7 @@ Verified against official documentation on 2026-11-14:
   transparent hollow minute blade. Hub is a circular rim with a dark core. Use
   shared draw_hand/draw_hub geometry for resources and previews. Preserve the
   hollow alpha channel rather than painting the slot black.
-- Seconds use documented IMG rotation with an awake-only 20 ms timer where supported,
+- Seconds use documented IMG rotation with an awake-only 16 ms timer where supported,
   falling back to documented second_* fields on the native TIME_POINTER widget.
   The second pointer asset is 7 x 158 with
   pivot (3,138); its sweep must stay clear of the corner complications. Never
@@ -284,10 +284,12 @@ Verified against official documentation on 2026-11-14:
   arcs use actual font/unit ink extents, not padded transparent widget rows.
   Check all rotated glyph corners at 99999 steps and 100% against the rounded
   display and full tap regions, including the airy layout and reordered slots.
-- seconds.js uses documented IMG rotation and a 20 ms awake-only timer for a sweep;
+- seconds.js uses documented IMG rotation and a 16 ms awake-only timer for a sweep;
   preserve native TIME_POINTER seconds fallback and no seconds in AOD. Shared
   WIDGET_DELEGATE controls seconds, gauges, and weather icon refresh.
-  This requests up to 50 updates/sec, not guaranteed measured FPS; firmware may
+  Per frame it sends only hmUI.prop.ANGLE (undocumented for watch faces, used by
+  community faces), falling back to a full MORE update. Avoid extra full-screen
+  layers under the hand. This requests about 60 updates/sec, not guaranteed measured FPS; firmware may
   quantize rotation or throttle timers. Do not promise device smoothness from host tests.
 - Official references verified 2026-11-15:
   https://docs.zepp.com/docs/1.0/watchface/api/hmUI/widget/ARC_PROGRESS/

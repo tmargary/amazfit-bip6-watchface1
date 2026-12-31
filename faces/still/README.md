@@ -57,10 +57,10 @@ npm run preview still
 Change faces/still/config.js to select minimal or airy, reorder the three readings,
 or disable date/AOD. HEART and CAL can replace a reading. Rebuild after changes.
 Set secondHand to false to hide the awake seconds hand.
-smoothSeconds enables a 20 ms awake-only image-rotation timer when the documented
+smoothSeconds enables a 16 ms awake-only image-rotation timer when the documented
 timer and screen APIs exist. It stops on pause/AOD detection/destruction; native
 TIME_POINTER seconds remain the fallback. Actual smoothness needs hardware testing.
-This requests up to 50 updates per second; firmware scheduling and image rotation
+This requests about 60 updates per second; firmware scheduling and image rotation
 precision can limit the result. It does not establish a measured device frame rate.
 
 curvedDetails (default true) draws STEP/BATTERY as individual IMG glyphs along a

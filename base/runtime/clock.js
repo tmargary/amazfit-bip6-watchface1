@@ -8,13 +8,24 @@ export const defaultHands = {
   hour: { x: 6, y: 96 }, minute: { x: 6, y: 132 }, second: { x: 3, y: 138 }, hub: { x: 7, y: 7 }
 }
 
-// Analog dial, hands and hub. Returns the seconds driver, or null.
+const levelFor = aod => aod ? hmUI.show_level.ONAL_AOD : hmUI.show_level.ONLY_NORMAL
+
+export function createDial(layout, aod) {
+  image(`images/analog/dial-${aod ? 'sleep' : 'awake'}.png`, layout.dial.x, layout.dial.y, levelFor(aod))
+}
+
+// Dial, hands and hub together. Returns the seconds driver, or null.
 export function createClock(layout, aod, seconds = true, smooth = true) {
+  createDial(layout, aod)
+  return createHands(layout, aod, seconds, smooth)
+}
+
+// Hands and hub only, for faces that place details between dial and hands.
+export function createHands(layout, aod, seconds = true, smooth = true) {
   const hands = { ...defaultHands, ...layout.hands }
-  const { center, dial } = layout
-  const level = aod ? hmUI.show_level.ONAL_AOD : hmUI.show_level.ONLY_NORMAL
+  const { center } = layout
+  const level = levelFor(aod)
   const style = aod ? 'sleep' : 'awake'
-  image(`images/analog/dial-${style}.png`, dial.x, dial.y, level)
   const pointers = { show_level: level }
   const point = kind => {
     pointers[kind + '_centerX'] = center.x

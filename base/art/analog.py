@@ -295,11 +295,11 @@ def draw_dots(art, x, y, asleep):
 HANDS = {'hour': (13,105,6,96), 'minute': (13,141,6,132), 'second': (7,158,3,138)}
 
 
-def save_clock(out, dots=draw_dots, hand=draw_hand, hub=draw_hub, hands=HANDS, dial_size=(320,320), surface=Art):
+def save_clock(out, dots=draw_dots, hand=draw_hand, hub=draw_hub, hands=HANDS, dial_size=(320,320), surface=Art, opaque=False):
     """Dial, hands and hub for createClock(). Pass other drawing functions to restyle."""
     for style in ('awake','sleep'):
         asleep = style == 'sleep'
-        dial=surface(*dial_size)
+        dial=surface(*dial_size,black=opaque)
         dots(dial,dial_size[0]/2,dial_size[1]/2,asleep)
         dial.save(out/f'dial-{style}.png')
         for kind,(w,h,px,py) in hands.items():

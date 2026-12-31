@@ -27,17 +27,22 @@ size('images/analog/tap.png')
 // Any widget, data type or sensor name resolves to itself.
 const names = () => new Proxy({}, { get: (_, key) => key })
 const levels = { ONLY_NORMAL: 1, ONAL_AOD: 2 }
-let widgets = [], screen, timers = new Map(), failing, logs = []
+let widgets = [], screen, timers = new Map(), failing, logs = [], updates = [], noProp
 const ctx = vm.createContext({
   console: { log(...args) { logs.push(args.join(' ')) } },
   hmUI: {
-    widget: names(), align: names(), data_type: names(), anim_status: names(), prop: { MORE: 'MORE' }, show_level: levels,
+    widget: names(), align: names(), data_type: names(), anim_status: names(), prop: { MORE: 'MORE', ANGLE: 'ANGLE' }, show_level: levels,
     createWidget(type, options) {
       if (type === failing) throw new Error('Simulated widget failure')
       const widget = { type, options: { ...options } }
       widgets.push(widget)
       return {
-        setProperty(prop, values) { Object.assign(widget.options, values); inspect(widget) },
+        setProperty(prop, values) {
+          if (prop === noProp) throw new Error('Simulated unsupported property')
+          updates.push(prop)
+          Object.assign(widget.options, prop === 'ANGLE' ? { angle: values } : values)
+          inspect(widget)
+        },
         getProperty: () => ({ ...widget.options })
       }
     }
@@ -81,6 +86,13 @@ assert.equal(clocks(1).length, 1, 'Needs one awake clock')
 assert.equal(clocks(2).length, 1, 'Needs one AOD clock')
 assert.equal(clocks(2)[0].options.second_path, undefined, 'No seconds in AOD')
 assert(widgets.filter(w => w.options.show_level === 2).every(w => /^(IMG|TIME_POINTER|IMG_TIME)$/.test(w.type)), 'AOD must stay sparse')
+// A sweeping seconds hand sends only its angle, or full updates if unsupported.
+const sweep = widgets.find(w => w.type === 'IMG' && w.options.angle !== undefined)
+if (sweep) {
+  assert(updates.includes('ANGLE'), 'Sweep should send only the angle')
+  noProp = 'ANGLE'; updates = []; build(); assert(updates.includes('MORE')); assert(logs.some(line => /angle-only/.test(line)))
+  noProp = undefined; ctx.face.onDestroy(); build()
+}
 const delegate = widgets.find(w => w.type === 'WIDGET_DELEGATE').options
 const running = timers.size
 delegate.resume_call(); assert.equal(timers.size, running, 'Resume must not duplicate timers')

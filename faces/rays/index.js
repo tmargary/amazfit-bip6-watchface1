@@ -1,6 +1,5 @@
 import { createFace } from '../../base/runtime/face'
-import { image } from '../../base/runtime/graphics'
-import { createClock } from '../../base/runtime/clock'
+import { createClock, createDial, createHands } from '../../base/runtime/clock'
 import { createDayWeekday } from '../../base/runtime/date'
 import { createCalendarButton } from '../../base/runtime/shortcuts'
 
@@ -15,11 +14,12 @@ WatchFace(createFace({
   name: 'Rays',
   version: '__FACE_VERSION__',
   setup(face) {
-    const awake = hmUI.show_level.ONLY_NORMAL
-    image('images/analog/background.png', 0, 0, awake)
-    // Date first, so the hands sweep over it.
+    // The dial is opaque and full-screen, so no background image is needed: the
+    // watch blends one layer less each time the seconds hand moves. The date
+    // sits between dial and hands, so the hands sweep over it.
+    createDial(layout, false)
     face.optional('date', () => face.onRefresh(createDayWeekday(layout.date)))
-    face.driver(createClock(layout, false))
+    face.driver(createHands(layout, false))
     face.optional('AOD', () => createClock(layout, true))
     face.optional('calendar shortcut', () => createCalendarButton({ x: 160, y: 300, w: 70, h: 66 }))
   }
