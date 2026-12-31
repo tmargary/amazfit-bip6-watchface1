@@ -22,7 +22,7 @@ REVEAL_FRAMES = 16  # Must match revealFrames in config.js.
 GOLD = (255, 206, 138)
 DATE_INK = (128, 138, 165, 255)
 AOD_DATE_INK = (130, 133, 140, 255)
-HAND_STYLE = 'blade'  # Any name in base/art/hands.py; compare with: npm run hands starry-moon-rays
+HAND_STYLE = 'breguet'  # Any name in base/art/hands.py; compare with: npm run hands starry-moon-rays
 # (width, height, pivot x, pivot y); pivots must match layout.hands in config.js.
 HANDS = {**HAND_SIZES, 'second': (52, 92, 9, 92)}
 
@@ -142,7 +142,7 @@ def hand_sheet():
                 crop.data[y*w*4:(y+1)*w*4] = image.data[start:start+w*4]
             if not asleep:
                 label = Art(w, 24)
-                label.text(f'{number}  {name}' if number else f'{name} (now)', 8, 4, 13, (255, 206, 138, 255), weight=600)
+                label.text(f'{number}  {name}'+(' (now)' if name == HAND_STYLE else ''), 8, 4, 13, (255, 206, 138, 255), weight=600)
                 crop.paste(label.finish(), 0, 244)
             sheet.paste(crop, left, top+dy)
     return sheet
