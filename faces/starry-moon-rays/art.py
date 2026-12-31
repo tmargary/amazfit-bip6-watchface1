@@ -19,13 +19,15 @@ ORBIT = 82  # Comet's distance from the center.
 AOD_DOT = (122, 126, 134)
 REVEAL_FRAMES = 16  # Must match revealFrames in config.js.
 GOLD = (255, 206, 138)
-SILVER = (232, 236, 244)
+SILVER = (240, 242, 246)
+STEEL = (150, 163, 194)
 DIM = (143, 147, 146)
 DATE_INK = (128, 138, 165, 255)
 AOD_DATE_INK = (130, 133, 140, 255)
 # (width, height, pivot x, pivot y); pivots must match layout.hands in config.js.
-HANDS = {'hour': (15, 126, 7, 116), 'minute': (15, 168, 7, 158), 'second': (52, 92, 9, 92)}
-TAPERS = {'hour': [(0, 4.2), (30, 5), (111, 4.4)], 'minute': [(0, 3.4), (30, 3.8), (153, 3)]}
+HANDS = {'hour': (19, 126, 9, 116), 'minute': (19, 168, 9, 158), 'second': (52, 92, 9, 92)}
+# (distance from pivot, half width): widest well past the moon's rim, then a point.
+BLADES = {'hour': [(14, 1), (40, 2.6), (86, 4.6), (113, .2)], 'minute': [(14, .8), (40, 1.7), (120, 3), (155, .2)]}
 
 
 def hour_dots(x, y):
@@ -60,16 +62,19 @@ def draw_hand(art, kind, transform, asleep):
         art.stroke([(px, py, 9)]*2, GOLD, lambda t: .16)
         art.circle(px, py, 2.4, (255, 236, 205))
         return
-    points = [(*transform(0, -distance), width) for distance, width in TAPERS[kind]]
-    if not asleep:
-        # Dark edge keeps the silver hands clear of a bright moon.
-        art.stroke([(px, py, width+4) for px, py, width in points], (4, 6, 12), lambda t: .55)
-    art.stroke(points, DIM if asleep else SILVER)
+    def emerge(distance):
+        # Hands float: they fade in from the shadow around the moon's center.
+        return smooth_step((distance-16)/38)
+    if asleep:
+        art.blade(transform, BLADES[kind], DIM, DIM, emerge)
+        return
+    # Dark edge keeps the hands clear of a bright moon.
+    art.blade(transform, BLADES[kind], (4, 6, 12), (4, 6, 12), lambda d: .7*emerge(d), grow=2)
+    art.blade(transform, BLADES[kind], SILVER, STEEL, emerge)
 
 
 def draw_hub(art, x, y, asleep):
-    art.circle(x, y, 3.6, DIM if asleep else SILVER)
-    art.circle(x, y, 1.4, (0, 0, 0) if asleep else (8, 10, 18))
+    """No hub: the center of the moon stays clear."""
 
 
 def smooth_step(t):
