@@ -15,6 +15,9 @@ The repository holds several faces sharing one base. See README.md for commands.
 - Imports must be single-line named imports; tools/project.cjs relies on it.
 - Every face needs a unique appId. Never change an installed face's appId.
 - After a base/ change run `npm run test <face>` for every face.
+- For thin or rotated lines use SmoothArt (base/art/smooth.py), not Art. The user
+  found Rays 0.1 pixelated on the watch: 390 x 450 is the panel's physical limit,
+  so soften edges and avoid strokes under about 2 px instead.
 - rays: tapers, marker track and rays are drawn in faces/rays/art.py. The weekday
   comes from the local Date because IMG_WEEK's array order is undocumented.
 

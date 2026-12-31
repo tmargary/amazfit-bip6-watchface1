@@ -50,8 +50,8 @@ class Art:
             for t in range(steps+1):
                 self.circle(x1+(x2-x1)*t/steps,y1+(y2-y1)*t/steps,width/2,color)
 
-    def text(self, text, x, y, size=18, color=INK, spacing=3, align='left'):
-        glyph = rasterize(text, size, color, SCALE, weight=600 if size>=14 or text.isdigit() else 500)
+    def text(self, text, x, y, size=18, color=INK, spacing=3, align='left', weight=None):
+        glyph = rasterize(text, size, color, SCALE, weight=weight or (600 if size>=14 or text.isdigit() else 500))
         if align == 'right': x -= glyph.w/SCALE
         if align == 'center': x -= glyph.w/SCALE/2
         self.canvas.paste(glyph,round(x*SCALE),round(y*SCALE))
@@ -110,9 +110,13 @@ def draw_hub(art,x,y,asleep):
 
 
 def hand_preview(art, kind, angle, asleep, hand=draw_hand):
-    layer=Art(390,450)
     a=math.radians(angle)
-    hand(layer,kind,lambda x,y:(195+x*math.cos(a)-y*math.sin(a),225+x*math.sin(a)+y*math.cos(a)),asleep)
+    transform=lambda x,y:(195+x*math.cos(a)-y*math.sin(a),225+x*math.sin(a)+y*math.cos(a))
+    if not isinstance(art,Art):
+        hand(art,kind,transform,asleep)
+        return
+    layer=Art(390,450)
+    hand(layer,kind,transform,asleep)
     art.canvas.paste(layer.canvas,0,0)
 
 
@@ -291,26 +295,26 @@ def draw_dots(art, x, y, asleep):
 HANDS = {'hour': (13,105,6,96), 'minute': (13,141,6,132), 'second': (7,158,3,138)}
 
 
-def save_clock(out, dots=draw_dots, hand=draw_hand, hub=draw_hub, hands=HANDS, dial_size=(320,320)):
+def save_clock(out, dots=draw_dots, hand=draw_hand, hub=draw_hub, hands=HANDS, dial_size=(320,320), surface=Art):
     """Dial, hands and hub for createClock(). Pass other drawing functions to restyle."""
     for style in ('awake','sleep'):
         asleep = style == 'sleep'
-        dial=Art(*dial_size)
+        dial=surface(*dial_size)
         dots(dial,dial_size[0]/2,dial_size[1]/2,asleep)
         dial.save(out/f'dial-{style}.png')
         for kind,(w,h,px,py) in hands.items():
             if asleep and kind == 'second': continue
-            art=Art(w,h)
+            art=surface(w,h)
             hand(art,kind,lambda x,y:(x+px,y+py),asleep)
             art.save(out/f'{kind}-{style}.png')
-        art=Art(14,14)
+        art=surface(14,14)
         hub(art,7,7,asleep)
         art.save(out/f'hub-{style}.png')
 
 
-def clock_preview(asleep, dots=draw_dots, hand=draw_hand, hub=draw_hub):
+def clock_preview(asleep, dots=draw_dots, hand=draw_hand, hub=draw_hub, surface=Art):
     """Full-screen clock at 10:09:36, ready for sample complications."""
-    preview=Art(390,450,black=True)
+    preview=surface(390,450,black=True)
     dots(preview,195,225,asleep)
     hand_preview(preview,'hour',304.5,asleep,hand)
     hand_preview(preview,'minute',54,asleep,hand)
