@@ -8,8 +8,8 @@ export const config = {
 export const layout = {
   center: { x: 195, y: 225 }, dial: { x: 0, y: 0 },
   hands: { hour: { x: 7, y: 116 }, minute: { x: 7, y: 158 }, second: { x: 9, y: 92 } },
-  date: { weekX: 152, weekY: 344, dayX: 201, dayY: 344, digitWidth: 10 },
-  dateTap: { x: 150, y: 328, w: 90, h: 46 }
+  date: { weekX: 140, weekY: 342, dayX: 205, dayY: 342, digitWidth: 12 },
+  dateTap: { x: 142, y: 326, w: 106, h: 50 }
 }
 
 // Images in reveal/; must match REVEAL_FRAMES in art.py.

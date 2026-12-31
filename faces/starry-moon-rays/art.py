@@ -115,10 +115,10 @@ def reveal_frame(k):
 
 
 def draw_date(art, ink):
-    for text, right in [('THU', 196), ('08', 221)]:
-        label = Art(50, 16)
-        label.text(text, 50, 0, 10, ink, align='right', weight=500)
-        art.paste(label.finish(), right-50, 346)
+    for text, right in [('THU', 198), ('08', 229)]:
+        label = Art(60, 18)
+        label.text(text, 60, 0, 13, ink, align='right', weight=500)
+        art.paste(label.finish(), right-60, 344)
 
 
 def aod_preview():
@@ -145,10 +145,10 @@ def generate(images, artifacts):
     Canvas(1, 1).save(out/'tap.png')
     save_clock(out, draw_night, draw_hand, draw_hub, hands=HANDS, dial_size=(390, 450),
                surface=SmoothArt, opaque=True)
-    save_digits(out, 'date', 10, 10, 16, DATE_INK, weight=500)
-    save_weekdays(out, 10, 44, 16, DATE_INK, align='right')
-    save_digits(out, 'date-sleep', 10, 10, 16, AOD_DATE_INK, weight=500)
-    save_weekdays(out, 10, 44, 16, AOD_DATE_INK, align='right', folder='week-sleep')
+    save_digits(out, 'date', 13, 12, 18, DATE_INK, weight=500)
+    save_weekdays(out, 13, 58, 18, DATE_INK, align='right')
+    save_digits(out, 'date-sleep', 13, 12, 18, AOD_DATE_INK, weight=500)
+    save_weekdays(out, 13, 58, 18, AOD_DATE_INK, align='right', folder='week-sleep')
     save_moons(out, **MOON_STYLE)
     save_twinkles(out)
     covers = [reveal_frame(i/REVEAL_FRAMES) for i in range(REVEAL_FRAMES)]
