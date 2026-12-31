@@ -27,8 +27,27 @@ export function createCurvedDate(layout) {
   return refresh
 }
 
-// Upright day number and weekday name, placed separately. Uses the local Date
-// because the IMG_WEEK documentation does not state which weekday comes first.
+// Always-on day number and weekday. Native widgets, because no JavaScript runs in
+// AOD: the firmware changes them at midnight. IMG_WEEK starts on Monday, as in the
+// images of Zepp's color-world sample. Same position as createDayWeekday, with
+// separate dim images in date-sleep/ and week-sleep/.
+export function createAodDayWeekday(position) {
+  const level = hmUI.show_level.ONAL_AOD
+  const digits = Array.from({ length: 10 }, (_, i) => `images/analog/date-sleep/${i}.png`)
+  const week = [1, 2, 3, 4, 5, 6, 0].map(i => `images/analog/week-sleep/${i}.png`)
+  hmUI.createWidget(hmUI.widget.IMG_DATE, {
+    day_startX: position.dayX, day_startY: position.dayY,
+    day_en_array: digits, day_sc_array: digits, day_tc_array: digits,
+    day_is_character: false, day_follow: 0, day_zero: 1,
+    day_space: 0, day_align: hmUI.align.LEFT, show_level: level
+  })
+  hmUI.createWidget(hmUI.widget.IMG_WEEK, {
+    x: position.weekX, y: position.weekY,
+    week_en: week, week_sc: week, week_tc: week, show_level: level
+  })
+}
+
+// Upright day number and weekday name for the awake screen, from the local Date.
 // position: { dayX, dayY, digitWidth, weekX, weekY }
 export function createDayWeekday(position) {
   const level = hmUI.show_level.ONLY_NORMAL

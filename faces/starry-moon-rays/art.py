@@ -21,6 +21,7 @@ GOLD = (255, 206, 138)
 SILVER = (232, 236, 244)
 DIM = (143, 147, 146)
 DATE_INK = (128, 138, 165, 255)
+AOD_DATE_INK = (130, 133, 140, 255)
 # (width, height, pivot x, pivot y); pivots must match layout.hands in config.js.
 HANDS = {'hour': (15, 126, 7, 116), 'minute': (15, 168, 7, 158), 'second': (52, 92, 9, 92)}
 TAPERS = {'hour': [(0, 4.2), (30, 5), (111, 4.4)], 'minute': [(0, 3.4), (30, 3.8), (153, 3)]}
@@ -85,16 +86,27 @@ def draw_hub(art, x, y, asleep):
     art.circle(x, y, 1.4, (0, 0, 0) if asleep else (8, 10, 18))
 
 
+def draw_date(art, ink):
+    for text, right in [('THU', 196), ('08', 221)]:
+        label = Art(50, 16)
+        label.text(text, 50, 0, 10, ink, align='right', weight=500)
+        art.paste(label.finish(), right-50, 346)
+
+
+def aod_preview():
+    def dial(art, x, y, asleep):
+        draw_night(art, x, y, asleep)
+        draw_date(art, AOD_DATE_INK)
+    return clock_preview(True, dial, draw_hand, draw_hub, SmoothArt).finish()
+
+
 def night_preview(index):
     def dial(art, x, y, asleep):
         draw_night(art, x, y, asleep)
         for i, (sx, sy) in enumerate(TWINKLERS):
             art.paste(twinkle_star(1 if i == 1 else .48).finish(), sx-7, sy-7)
         art.paste(moon_art(index, **MOON_STYLE).finish(), *MOON)
-        for text, right in [('THU', 196), ('08', 221)]:
-            label = Art(50, 16)
-            label.text(text, 50, 0, 10, DATE_INK, align='right', weight=500)
-            art.paste(label.finish(), right-50, 346)
+        draw_date(art, DATE_INK)
     return clock_preview(False, dial, draw_hand, draw_hub, SmoothArt).finish()
 
 
@@ -106,6 +118,8 @@ def generate(images, artifacts):
                surface=SmoothArt, opaque=True)
     save_digits(out, 'date', 10, 10, 16, DATE_INK, weight=500)
     save_weekdays(out, 10, 44, 16, DATE_INK, align='right')
+    save_digits(out, 'date-sleep', 10, 10, 16, AOD_DATE_INK, weight=500)
+    save_weekdays(out, 10, 44, 16, AOD_DATE_INK, align='right', folder='week-sleep')
     save_moons(out, **MOON_STYLE)
     save_twinkles(out)
     # The face near new moon, at a crescent and at full moon.
@@ -113,4 +127,4 @@ def generate(images, artifacts):
     awake = night_preview(11)
     for i, index in enumerate((0, 4, 15)): sheet.paste(night_preview(index), 10+i*400, 10)
     sheet.save(artifacts/'moon-phases.png')
-    return awake, clock_preview(True, draw_night, draw_hand, draw_hub, SmoothArt).finish()
+    return awake, aod_preview()

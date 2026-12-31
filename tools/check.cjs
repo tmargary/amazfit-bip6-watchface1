@@ -85,7 +85,7 @@ const clocks = level => widgets.filter(w => /^(TIME_POINTER|IMG_TIME)$/.test(w.t
 assert.equal(clocks(1).length, 1, 'Needs one awake clock')
 assert.equal(clocks(2).length, 1, 'Needs one AOD clock')
 assert.equal(clocks(2)[0].options.second_path, undefined, 'No seconds in AOD')
-assert(widgets.filter(w => w.options.show_level === 2).every(w => /^(IMG|TIME_POINTER|IMG_TIME)$/.test(w.type)), 'AOD must stay sparse')
+assert(widgets.filter(w => w.options.show_level === 2).every(w => /^(IMG|TIME_POINTER|IMG_TIME|IMG_DATE|IMG_WEEK)$/.test(w.type)), 'AOD must stay sparse')
 // A sweeping seconds hand sends only its angle, or full updates if unsupported.
 const sweep = widgets.find(w => w.type === 'IMG' && w.options.angle !== undefined)
 if (sweep) {

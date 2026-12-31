@@ -1,4 +1,5 @@
 // Moon phase against published new/quarter/full moon times (UTC).
+const dates = []
 const vm = require('node:vm')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -19,6 +20,12 @@ for (let hour = 0; hour < 24 * 60; hour++) {
   const index = ctx.moonImage(Date.parse('2027-01-01T00:00Z') + hour * 3600000)
   assert(fs.existsSync(path.join(__dirname, `assets/images/analog/moon/${index}.png`)))
 }
+// The always-on date must be native, and start the week on Monday.
+ctx.hmUI = { widget: { IMG_DATE: 'IMG_DATE', IMG_WEEK: 'IMG_WEEK' }, align: {}, show_level: { ONAL_AOD: 2 },
+  createWidget: (type, options) => dates.push([type, options]) }
+ctx.createAodDayWeekday(ctx.layout.date)
+assert.deepEqual(dates.map(([type, options]) => [type, options.show_level]), [['IMG_DATE', 2], ['IMG_WEEK', 2]])
+assert.equal(dates[1][1].week_en.map(src => src.match(/(\d)\.png/)[1]).join(''), '1234560')
 // Star fades: no visible jumps, full range used, and little work per tick.
 const seen = new Set()
 let changes = 0, ticks = 0

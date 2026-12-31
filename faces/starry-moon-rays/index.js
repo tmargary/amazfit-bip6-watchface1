@@ -1,7 +1,7 @@
 import { config, layout, moonPosition, twinklers } from './config'
 import { createFace } from '../../base/runtime/face'
 import { createClock, createDial, createHands } from '../../base/runtime/clock'
-import { createDayWeekday } from '../../base/runtime/date'
+import { createAodDayWeekday, createDayWeekday } from '../../base/runtime/date'
 import { createMoon } from '../../base/runtime/moon'
 import { createTwinkle } from '../../base/runtime/twinkle'
 import { createCalendarButton } from '../../base/runtime/shortcuts'
@@ -18,6 +18,7 @@ WatchFace(createFace({
     face.optional('date', () => face.onRefresh(createDayWeekday(layout.date)))
     face.driver(createHands(layout, false))
     face.optional('AOD', () => createClock(layout, true))
+    face.optional('AOD date', () => createAodDayWeekday(layout.date))
     face.optional('calendar shortcut', () => createCalendarButton(layout.dateTap))
   }
 }))

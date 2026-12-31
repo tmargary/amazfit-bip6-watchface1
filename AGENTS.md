@@ -27,6 +27,8 @@ The repository holds several faces sharing one base. See README.md for commands.
   colors, so colorful opaque dials should pass limit_colors() first.
 - starry-moon-rays direction (user, 2026-12-31): mysterious and minimal. Keep it sparse
   and dark; reserve brightness for the hands. It has its own dial, hands and layout.
+- Dates in AOD use createAodDayWeekday() (native IMG_DATE/IMG_WEEK, Monday first, verified
+  from the color-world sample images); JavaScript dates would go stale overnight.
 - Ray dial (rays): tapers, markers and rays are in base/art/rays.py,
   positions in base/runtime/ray-layout.js. The weekday
   comes from the local Date because IMG_WEEK's array order is undocumented.
