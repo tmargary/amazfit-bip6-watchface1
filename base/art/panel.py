@@ -74,7 +74,7 @@ def place_text(art, font, sample, x, y, w, align, color):
 
 def month_image(name, size, w, h, color):
     art = Art(w, h)
-    art.text(name, 0, GLYPH_PAD, size, color, weight=600)
+    art.text(name, w/2, GLYPH_PAD, size, color, align='center', weight=600)
     return art
 
 
@@ -91,6 +91,14 @@ def week_strip(today, cell, h, size, ink, muted, pill):
     return art
 
 
+def frame(art, x, y, w, h, r, color, width=1.2):
+    """Rounded panel outline."""
+    points = []
+    for cx, cy, start in ((x+w-r, y+r, -90), (x+w-r, y+h-r, 0), (x+r, y+h-r, 90), (x+r, y+r, 180)):
+        points += [(cx+r*math.cos(math.radians(start+a)), cy+r*math.sin(math.radians(start+a))) for a in range(0, 91, 6)]
+    art.line(points+points[:1], width, color)
+
+
 def segment_bar(lit, segments, w, h, gap, on, off):
     # Opaque black: Zepp's converter spoils soft edges of dark colors.
     art = Art(segments*(w+gap)-gap, h, black=True)
@@ -101,7 +109,7 @@ def segment_bar(lit, segments, w, h, gap, on, off):
 
 def line_icon(name, color):
     """18 x 18 icons in one color. The first group comes from analog.make_icon."""
-    if name in ('STEP', 'HEART', 'CAL', 'BATTERY'):
+    if name in ('DATE', 'STEP', 'HEART', 'CAL', 'BATTERY'):
         art = Art(18, 18)
         art.canvas.paste(make_icon(name, color).canvas, 0, SCALE)
         return art

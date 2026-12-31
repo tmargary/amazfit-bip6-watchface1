@@ -35,8 +35,14 @@ The repository holds several faces sharing one base. See README.md for commands.
   if its art.py has hand_sheet(). Add new styles there, not in a face.
 - slate: digital.js and readouts.js hold native time, date and TEXT_IMG numbers; panel.py
   draws their fonts and icons. Its config.js layout is strict JSON because art.py reads it.
-  Original layout; the user's reference was a paid face, so do not copy that design.
-  invalid_image/dot_image follow Zepp's samples. TEXT_IMG with ONAL_AOD needs a watch test.
+  The user asked for an arrangement close to their reference, a paid face: keep our own
+  artwork, type and name. Native readings confirmed on the watch (0.1.1, 2026-12-31);
+  TEXT_IMG with ONAL_AOD still needs a watch test.
+- The watch draws a notification bubble at the top center (about x 168-212, y 8-56), over
+  any face. Keep important details out of that spot.
+- Upload one face at a time. Slate's first upload, made alongside another and with a
+  different app ID, failed with "Try again"; a lone upload with a new ID installed.
+  Which of the two mattered is unknown.
 - Soft edges of very dark colors fail the package audit; draw those images on opaque black.
 - zodiac.py has real star data. The period follows the usual calendar dates, not the sun's
   astronomical position. The user asked for the constellation, not the sign's symbol.
