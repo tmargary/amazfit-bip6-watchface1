@@ -4,8 +4,9 @@ import math
 from pathlib import Path
 import re
 
-from analog import Art, clock_preview, save_clock, save_digits, save_weekdays
+from analog import Art, clock_preview, hand_preview, save_clock, save_digits, save_weekdays
 from canvas import Canvas
+from hands import HAND_SIZES, HAND_STYLES, no_hub, styled_hand
 from night import limit_colors, moon_art, paint_corona, paint_stars, save_moons, save_twinkles, twinkle_star
 from smooth import SmoothArt
 
@@ -19,15 +20,11 @@ ORBIT = 82  # Comet's distance from the center.
 AOD_DOT = (122, 126, 134)
 REVEAL_FRAMES = 16  # Must match revealFrames in config.js.
 GOLD = (255, 206, 138)
-SILVER = (240, 242, 246)
-STEEL = (150, 163, 194)
-DIM = (143, 147, 146)
 DATE_INK = (128, 138, 165, 255)
 AOD_DATE_INK = (130, 133, 140, 255)
+HAND_STYLE = 'blade'  # Any name in base/art/hands.py; compare with: npm run hands starry-moon-rays
 # (width, height, pivot x, pivot y); pivots must match layout.hands in config.js.
-HANDS = {'hour': (19, 126, 9, 116), 'minute': (19, 168, 9, 158), 'second': (52, 92, 9, 92)}
-# (distance from pivot, half width): widest well past the moon's rim, then a point.
-BLADES = {'hour': [(14, 1), (40, 2.6), (86, 4.6), (113, .2)], 'minute': [(14, .8), (40, 1.7), (120, 3), (155, .2)]}
+HANDS = {**HAND_SIZES, 'second': (52, 92, 9, 92)}
 
 
 def hour_dots(x, y):
@@ -50,31 +47,19 @@ def draw_night(art, x, y, asleep):
     if not asleep: limit_colors(art)
 
 
-def draw_hand(art, kind, transform, asleep):
-    if kind == 'second':
-        # The comet's tail curves back along its orbit.
-        for step in range(30, 0, -1):
-            angle = step/30*math.radians(26)
-            fade = (1-step/31)**2
-            px, py = transform(ORBIT*-math.sin(angle), -ORBIT*math.cos(angle))
-            art.stroke([(px, py, .8+2.2*fade)]*2, GOLD, lambda t: .30*fade)
-        px, py = transform(0, -ORBIT)
-        art.stroke([(px, py, 9)]*2, GOLD, lambda t: .16)
-        art.circle(px, py, 2.4, (255, 236, 205))
-        return
-    def emerge(distance):
-        # Hands float: they fade in from the shadow around the moon's center.
-        return smooth_step((distance-16)/38)
-    if asleep:
-        art.blade(transform, BLADES[kind], DIM, DIM, emerge)
-        return
-    # Dark edge keeps the hands clear of a bright moon.
-    art.blade(transform, BLADES[kind], (4, 6, 12), (4, 6, 12), lambda d: .7*emerge(d), grow=2)
-    art.blade(transform, BLADES[kind], SILVER, STEEL, emerge)
+def draw_comet(art, transform):
+    # The comet's tail curves back along its orbit.
+    for step in range(30, 0, -1):
+        angle = step/30*math.radians(26)
+        fade = (1-step/31)**2
+        px, py = transform(ORBIT*-math.sin(angle), -ORBIT*math.cos(angle))
+        art.stroke([(px, py, .8+2.2*fade)]*2, GOLD, lambda t: .30*fade)
+    px, py = transform(0, -ORBIT)
+    art.stroke([(px, py, 9)]*2, GOLD, lambda t: .16)
+    art.circle(px, py, 2.4, (255, 236, 205))
 
 
-def draw_hub(art, x, y, asleep):
-    """No hub: the center of the moon stays clear."""
+draw_hand = styled_hand(HAND_STYLE, draw_comet)
 
 
 def smooth_step(t):
@@ -114,10 +99,10 @@ def aod_preview():
     def dial(art, x, y, asleep):
         draw_night(art, x, y, asleep)
         draw_date(art, AOD_DATE_INK)
-    return clock_preview(True, dial, draw_hand, draw_hub, SmoothArt).finish()
+    return clock_preview(True, dial, draw_hand, no_hub, SmoothArt).finish()
 
 
-def night_preview(index, cover=None):
+def night_preview(index, cover=None, style=None):
     def dial(art, x, y, asleep):
         draw_night(art, x, y, asleep)
         for i, (sx, sy) in enumerate(TWINKLERS):
@@ -125,14 +110,49 @@ def night_preview(index, cover=None):
         art.paste(moon_art(index, **MOON_STYLE).finish(), *MOON)
         if cover: art.paste(cover, 0, 0)
         draw_date(art, DATE_INK)
-    return clock_preview(False, dial, draw_hand, draw_hub, SmoothArt).finish()
+    hand = styled_hand(style, draw_comet) if style else draw_hand
+    return clock_preview(False, dial, hand, no_hub, SmoothArt).finish()
+
+
+def hand_sheet():
+    """Every hand style on this dial, awake above always-on."""
+    columns = 4
+    cell_w, cell_h = 330, 450
+    rows = -(-len(HAND_STYLES)//columns)
+    sheet = Canvas(columns*cell_w+10, rows*cell_h+10, (10, 12, 12, 255))
+    backs = {}
+    for asleep in (False, True):
+        back = SmoothArt(390, 450, black=True)
+        draw_night(back, 195, 225, asleep)
+        if not asleep: back.paste(moon_art(11, **MOON_STYLE).finish(), *MOON)
+        backs[asleep] = back
+    for number, name in enumerate(HAND_STYLES):
+        left, top = 10+number % columns*cell_w, 10+number//columns*cell_h
+        for asleep in (False, True):
+            face = SmoothArt(390, 450)
+            face.data = list(backs[asleep].data)
+            for kind, angle in (('hour', 304.5), ('minute', 54)):
+                hand_preview(face, kind, angle, asleep, styled_hand(name))
+            image = face.finish()
+            # Crop to the part with hands: awake in full, always-on below it.
+            x0, y0, w, h, dy = (35, 45, 320, 270, 0) if not asleep else (35, 55, 320, 160, 274)
+            crop = Canvas(w, h)
+            for y in range(h):
+                start = ((y+y0)*390+x0)*4
+                crop.data[y*w*4:(y+1)*w*4] = image.data[start:start+w*4]
+            if not asleep:
+                label = Art(w, 24)
+                label.text(f'{number}  {name}' if number else f'{name} (now)', 8, 4, 13, (255, 206, 138, 255), weight=600)
+                crop.paste(label.finish(), 0, 244)
+            sheet.paste(crop, left, top+dy)
+    return sheet
 
 
 def generate(images, artifacts):
     """Write images/ and return the (awake, AOD) design previews."""
     out = images/'analog'
     Canvas(1, 1).save(out/'tap.png')
-    save_clock(out, draw_night, draw_hand, draw_hub, hands=HANDS, dial_size=(390, 450),
+    save_clock(out, draw_night, draw_hand, no_hub, hands=HANDS, dial_size=(390, 450),
                surface=SmoothArt, opaque=True)
     save_digits(out, 'date', 13, 12, 18, DATE_INK, weight=500)
     save_weekdays(out, 13, 58, 18, DATE_INK, align='right')

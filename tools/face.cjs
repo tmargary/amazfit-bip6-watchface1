@@ -46,6 +46,7 @@ function test() {
 
 const commands = {
   assets() { python('tools/generate_assets.py', id) },
+  hands() { python('tools/generate_assets.py', id, '--hands') },
   test,
   build() { commands.assets(); test(); stage(); fs.rmSync(path.join(buildDir(id), 'dist'), { recursive: true, force: true }); zeus('build'); python('tools/audit_package.py', `build/${id}`) },
   // Upload the face and show a QR code for the Zepp app's developer mode.

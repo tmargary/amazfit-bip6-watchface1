@@ -6,6 +6,7 @@
     "faces": "node tools/face.cjs list",
     "new": "node tools/face.cjs new",
     "assets": "node tools/face.cjs assets",
+    "hands": "node tools/face.cjs hands",
     "test": "node tools/face.cjs test",
     "build": "node tools/face.cjs build",
     "dev": "node tools/face.cjs dev",

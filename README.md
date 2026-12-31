@@ -26,6 +26,7 @@ global `zeus` also works). Run `zeus login` once before `preview`.
 npm run faces                 # list faces
 npm run new my-face "My Face" # create a face with its own app ID
 npm run assets rays           # regenerate images and previews
+npm run hands starry-moon-rays # compare the shared hand styles on a face
 npm run test rays             # checks only
 npm run build rays            # images, checks, package and package audit
 npm run preview rays          # show a QR code; scan it in the Zepp app's developer mode

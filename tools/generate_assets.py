@@ -1,4 +1,5 @@
-"""Generate one face's images and previews: python tools/generate_assets.py <face>"""
+"""Generate one face's images and previews: python tools/generate_assets.py <face>
+Add --hands to draw only the comparison of all hand styles."""
 import importlib.util
 from pathlib import Path
 import sys
@@ -9,12 +10,19 @@ sys.path.insert(0, str(ROOT/'base/art'))
 from canvas import Canvas  # noqa: E402
 
 
-def main(face):
+def main(face, only_hands=False):
     folder = ROOT/'faces'/face
     images, artifacts = folder/'assets/images', folder/'artifacts'
     spec = importlib.util.spec_from_file_location('face_art', folder/'art.py')
     art = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(art)
+    if only_hands:
+        if not hasattr(art, 'hand_sheet'): sys.exit(f'faces/{face}/art.py has no hand_sheet()')
+        from hands import check_clipping
+        check_clipping()
+        art.hand_sheet().save(artifacts/'hand-styles.png')
+        print(f'See faces/{face}/artifacts/hand-styles.png')
+        return
     awake, sleep = art.generate(images, artifacts)
     awake.save(artifacts/'preview-awake.png')
     sleep.save(artifacts/'preview-sleep.png')
@@ -32,4 +40,4 @@ def main(face):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main(sys.argv[1], '--hands' in sys.argv)

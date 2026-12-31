@@ -46,27 +46,6 @@ class SmoothArt:
                     cover = (cover*cover*(3-2*cover))**(1/GAMMA)
                     self.blend(x, y, color, cover*(opacity(at) if opacity else 1))
 
-    def blade(self, transform, profile, left, right, opacity=lambda d: 1, grow=0):
-        """Faceted hand along 12 o'clock. profile: (distance from pivot, half
-        width), smooth between points; left and right color the two facets."""
-        ox, oy = transform(0, 0)
-        ux, uy = transform(0, -1)
-        vx, vy = transform(1, 0)
-        ux, uy, vx, vy = ux-ox, uy-oy, vx-ox, vy-oy
-        for y in range(self.h):
-            for x in range(self.w):
-                px, py = x+.5-ox, y+.5-oy
-                along, side = px*ux+py*uy, px*vx+py*vy
-                if not profile[0][0] <= along <= profile[-1][0]+grow: continue
-                half = 0
-                for (d1, w1), (d2, w2) in zip(profile, profile[1:]):
-                    if d1 <= along <= d2: half = w1+(w2-w1)*(along-d1)/(d2-d1)
-                cover = max(0, min(1, (half+grow-abs(side))/SOFT+.5)) if half+grow > .15 else 0
-                if not cover: continue
-                cover = (cover*cover*(3-2*cover))**(1/GAMMA)
-                mix = max(0, min(1, side/1.2+.5))
-                self.blend(x, y, [a+(b-a)*mix for a, b in zip(left, right)], cover*opacity(along))
-
     def circle(self, x, y, r, color):
         self.stroke([(x, y, r*2), (x, y, r*2)], color)
 

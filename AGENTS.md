@@ -30,6 +30,9 @@ The repository holds several faces sharing one base. See README.md for commands.
 - reveal.js plays a wake animation with full-screen cover images. pause() covers the face
   and the next resume uncovers it. There is no animation into AOD: the watch switches
   the screen itself and stops JavaScript, so nothing can be drawn in time.
+- Hand styles live in base/art/hands.py and share HAND_SIZES, so a face switches style by
+  name without changing its layout. `npm run hands <face>` draws them all on that face,
+  if its art.py has hand_sheet(). Add new styles there, not in a face.
 - Dates in AOD use createAodDayWeekday() (native IMG_DATE/IMG_WEEK, Monday first, verified
   from the color-world sample images); JavaScript dates would go stale overnight.
 - Ray dial (rays): tapers, markers and rays are in base/art/rays.py,
