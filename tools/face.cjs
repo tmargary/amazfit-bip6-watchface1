@@ -19,19 +19,20 @@ function zeus(action) {
   run(`${fs.existsSync(local) ? `"${local}"` : 'zeus'} ${action}`, [], { cwd: buildDir(id), shell: true })
 }
 
-function copyJs(from, to, face) {
+function copyJs(from, to, face, edit = source => source) {
   fs.mkdirSync(to, { recursive: true })
   for (const name of fs.readdirSync(from).filter(name => name.endsWith('.js'))) {
-    fs.writeFileSync(path.join(to, name), readSource(path.join(from, name), face))
+    fs.writeFileSync(path.join(to, name), edit(readSource(path.join(from, name), face)))
   }
 }
 
 // Assemble a standalone Zeus project in build/<face>. Safe to delete; never edit it.
 function stage() {
   const out = buildDir(id)
-  for (const part of ['assets', 'base', 'faces']) fs.rmSync(path.join(out, part), { recursive: true, force: true })
+  for (const part of ['assets', 'base', 'faces', 'watchface']) fs.rmSync(path.join(out, part), { recursive: true, force: true })
   copyJs(path.join(root, 'base/runtime'), path.join(out, 'base/runtime'), id)
-  copyJs(faceDir(id), path.join(out, 'faces', id), id)
+  // Keep the entry at watchface/index like Zepp's samples; imports lose one level.
+  copyJs(faceDir(id), path.join(out, 'watchface'), id, source => source.replaceAll("'../../base/", "'../base/"))
   fs.cpSync(path.join(faceDir(id), 'assets'), path.join(out, 'assets/bip-6'), { recursive: true })
   fs.copyFileSync(path.join(root, 'base/app.js'), path.join(out, 'app.js'))
   const manifest = manifestFor(id)

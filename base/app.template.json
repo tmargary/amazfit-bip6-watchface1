@@ -21,7 +21,7 @@
     "bip-6": {
       "module": {
         "watchface": {
-          "path": "",
+          "path": "watchface/index",
           "main": 1,
           "editable": 0,
           "lockscreen": 1

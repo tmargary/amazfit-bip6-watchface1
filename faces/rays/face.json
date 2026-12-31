@@ -1,6 +1,6 @@
 {
   "appId": 1000001,
   "name": "Rays",
-  "version": { "code": 1, "name": "0.1.0" },
+  "version": { "code": 2, "name": "0.1.1" },
   "description": "Classic analog watch face with a radial ray dial"
 }

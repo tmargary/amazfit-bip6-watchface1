@@ -14,8 +14,6 @@ function manifestFor(id) {
   const manifest = readJson(path.join(root, 'base/app.template.json'))
   Object.assign(manifest.app, { appId: face.appId, appName: face.name, version: face.version, description: face.description })
   manifest.i18n['en-US'].appName = face.name
-  // Zeus sees the same relative folders as the repository, so imports match.
-  manifest.targets['bip-6'].module.watchface.path = `faces/${id}/index`
   return manifest
 }
 
