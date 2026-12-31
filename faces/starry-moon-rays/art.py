@@ -26,6 +26,14 @@ HANDS = {'hour': (15, 126, 7, 116), 'minute': (15, 168, 7, 158), 'second': (52, 
 TAPERS = {'hour': [(0, 4.2), (30, 5), (111, 4.4)], 'minute': [(0, 3.4), (30, 3.8), (153, 3)]}
 
 
+def hour_dots(x, y):
+    """Twelve dot centers on a rounded-square track, from 12 o'clock."""
+    for i in range(12):
+        dx, dy = math.sin(i*math.pi/6), -math.cos(i*math.pi/6)
+        reach = (abs(dx/170)**4+abs(dy/200)**4)**-.25
+        yield x+dx*reach, y+dy*reach
+
+
 def draw_night(art, x, y, asleep):
     if not asleep:
         # Moonlight: a soft glow plus thin beams of uneven length and strength.
@@ -44,15 +52,12 @@ def draw_night(art, x, y, asleep):
             points = [(x+d*math.sin(angle), y-d*math.cos(angle), w)
                       for d, w in ((MOON_RADIUS+1, 1.4), (MOON_RADIUS+length, 2.2))]
             art.stroke(points, (150, 172, 225), lambda t: strength*(1-t)**1.5)
-        paint_stars(art, 85, clear=[(x, y, 100), (x, 352, 46), *((sx, sy, 12) for sx, sy in TWINKLERS)])
-    for i in range(12):
-        # Tiny hour dots on a rounded-square track; the quarters are a little larger.
-        angle = i*math.pi/6
-        dx, dy = math.sin(angle), -math.cos(angle)
-        reach = (abs(dx/170)**4+abs(dy/200)**4)**-.25
+        paint_stars(art, 85, clear=[(x, y, 100), (x, 352, 46), *((sx, sy, 12) for sx, sy in TWINKLERS),
+                                     *((px, py, 16) for px, py in hour_dots(x, y))])
+    for i, (px, py) in enumerate(hour_dots(x, y)):
         quarter = i % 3 == 0
-        shade = (82, 85, 90) if asleep else (190, 200, 222) if quarter else (112, 120, 145)
-        art.circle(x+dx*reach, y+dy*reach, 2.1 if quarter else 1.4, shade)
+        shade = (122, 126, 134) if asleep else (232, 238, 250) if quarter else (186, 196, 220)
+        art.circle(px, py, 3.6 if quarter else 2.6, shade)
     if not asleep: limit_colors(art)
 
 
