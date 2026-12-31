@@ -69,3 +69,12 @@ export function createShortcuts(layout, names) {
     })
   })
 }
+
+// Invisible region that opens the watch's own screen for a data type.
+export function createTap(name, bounds) {
+  const type = hmUI.data_type[name]
+  if (type === undefined) return
+  hmUI.createWidget(hmUI.widget.IMG_CLICK, {
+    ...bounds, src: 'images/analog/tap.png', type, show_level: hmUI.show_level.ONLY_NORMAL
+  })
+}

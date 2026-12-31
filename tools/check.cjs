@@ -31,7 +31,7 @@ let widgets = [], screen, timers = new Map(), failing, logs = [], updates = [], 
 const ctx = vm.createContext({
   console: { log(...args) { logs.push(args.join(' ')) } },
   hmUI: {
-    widget: names(), align: names(), data_type: names(), anim_status: names(), prop: { MORE: 'MORE', ANGLE: 'ANGLE' }, show_level: levels,
+    widget: names(), align: names(), data_type: names(), anim_status: names(), system_status: names(), prop: { MORE: 'MORE', ANGLE: 'ANGLE' }, show_level: levels,
     createWidget(type, options) {
       if (type === failing) throw new Error('Simulated widget failure')
       const widget = { type, options: { ...options } }
@@ -48,7 +48,7 @@ const ctx = vm.createContext({
     }
   },
   hmSensor: { id: names(), createSensor: () => ({ current: 50, target: 100, getForecastWeather: () => ({}) }) },
-  hmSetting: { screen_type: { WATCHFACE: 'WATCHFACE' }, getScreenType: () => screen },
+  hmSetting: { screen_type: { WATCHFACE: 'WATCHFACE' }, getScreenType: () => screen, getTimeFormat: () => 1 },
   timer: {
     createTimer(delay, repeat, callback) { timers.set(timers.next = (timers.next || 0) + 1, callback); return timers.next },
     stopTimer(handle) { timers.delete(handle) }
@@ -63,7 +63,7 @@ function inspect({ type, options }) {
       if (type === 'IMG' && options.angle === undefined) {
         assert(options.x >= 0 && options.y >= 0 && options.x + image.w <= 390 && options.y + image.h <= 450, `${src} is outside the screen`)
       }
-      if (key.endsWith('_path')) {
+      if (/^(hour|minute|second)_path$/.test(key)) {
         const hand = key.slice(0, -5)
         assert(options[hand + '_posX'] < image.w && options[hand + '_posY'] < image.h, `${src}: pivot outside image`)
       }
@@ -85,7 +85,7 @@ const clocks = level => widgets.filter(w => /^(TIME_POINTER|IMG_TIME)$/.test(w.t
 assert.equal(clocks(1).length, 1, 'Needs one awake clock')
 assert.equal(clocks(2).length, 1, 'Needs one AOD clock')
 assert.equal(clocks(2)[0].options.second_path, undefined, 'No seconds in AOD')
-assert(widgets.filter(w => w.options.show_level === 2).every(w => /^(IMG|TIME_POINTER|IMG_TIME|IMG_DATE|IMG_WEEK)$/.test(w.type)), 'AOD must stay sparse')
+assert(widgets.filter(w => w.options.show_level === 2).every(w => /^(IMG|TIME_POINTER|IMG_TIME|IMG_DATE|IMG_WEEK|TEXT_IMG)$/.test(w.type)), 'AOD must stay sparse')
 // A sweeping seconds hand sends only its angle, or full updates if unsupported.
 const sweep = widgets.find(w => w.type === 'IMG' && w.options.angle !== undefined)
 if (sweep) {

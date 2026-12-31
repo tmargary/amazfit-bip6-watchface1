@@ -1,0 +1,9 @@
+{
+  "appId": 29230,
+  "name": "Slate",
+  "version": {
+    "code": 1,
+    "name": "0.1.0"
+  },
+  "description": "Monochrome digital face with weather, health and an information-rich always-on screen"
+}

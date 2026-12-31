@@ -1,0 +1,160 @@
+"""Slate: monochrome digital face. Positions come from config.js."""
+import json
+import math
+from pathlib import Path
+
+from analog import SCALE, Art, make_weather_icon, save_common, save_weather_icons
+from night import moon_art, save_moons
+from panel import MONTHS, Font, line_icon, month_image, place_text, segment_bar, week_strip
+
+SOURCE = (Path(__file__).parent/'config.js').read_text(encoding='utf-8')
+LAYOUT = json.loads(SOURCE[SOURCE.index('layout = ')+9:])
+
+WHITE = (240, 242, 246, 255)
+MID = (150, 155, 164, 255)
+FAINT = (78, 83, 91, 255)
+LINE = (38, 41, 46, 255)
+BLACK = (0, 0, 0, 255)
+SLEEP = (134, 137, 143, 255)
+SLEEP_FAINT = (54, 57, 62, 255)
+
+MARKS = ('minus', 'dot', 'dash', 'degree', 'percent', 'km', 'mi')
+FONTS = {
+    'time-hour': Font(76, 62, 700), 'time-minute': Font(76, 62, 300), 'seconds': Font(28, 24, 300),
+    'large': Font(20, 16), 'medium': Font(15, 12), 'small': Font(11, 9),
+}
+MOON = {'radius': 18, 'size': 38, 'dark': (30, 32, 36), 'bright': (232, 234, 238), 'halo': 0}
+WEATHER = {'size': (42, 36), 'mono': True}
+WEEK = {'cell': 37, 'h': 24, 'size': 9}
+BAR = {'segments': 10, 'w': 23, 'h': 7, 'gap': 3}
+
+
+def paste(art, other, x, y):
+    art.canvas.paste(other.canvas, x*SCALE, y*SCALE)
+
+
+def label(art, text, x, y, color=MID):
+    art.text(text, x, y, 8, color, align='center', weight=600)
+
+
+def colon(art, color):
+    hour, minute = LAYOUT['time']['hour'], LAYOUT['time']['minute']
+    x = (hour['x']+2*FONTS['time-hour'].cell+minute['x'])/2
+    for y in (.32, .70): art.circle(x, hour['y']+2+76*y, 4.6, color)
+
+
+def draw_dial(asleep):
+    art = Art(390, 450, black=True)
+    if asleep:
+        colon(art, SLEEP)
+        paste(art, line_icon('STEP', SLEEP_FAINT), 186, 322)
+        paste(art, line_icon('BATTERY', SLEEP_FAINT), 304, 258)
+        return art
+    colon(art, FAINT)
+    for y in (121, 288): art.line([(26, y), (364, y)] if y == 121 else [(26, y), (124, y)], 1, LINE)
+    art.line([(266, 288), (364, 288)], 1, LINE)
+    for x in (122, 268): art.line([(x, 70), (x, 112)], 1, LINE)
+    sun = LAYOUT['sun']
+    paste(art, line_icon('sunrise', MID), sun['sunrise']['x']-24, sun['sunrise']['y']-1)
+    paste(art, line_icon('sunset', MID), sun['sunset']['x']+47, sun['sunset']['y']-1)
+    for name in ('sunrise', 'sunset'):
+        x = sun[name]['x']+2*sun['digitWidth']+sun['colonWidth']/2
+        for y in (6, 11): art.circle(x, sun[name]['y']+y, .95, WHITE)
+    paste(art, line_icon('drop', MID), 65, 62)
+    label(art, 'HUMIDITY', 74, 107)
+    paste(art, line_icon('uv', MID), 307, 62)
+    label(art, 'UV INDEX', 316, 107)
+    # Low and high temperature arrows.
+    art.line([(138, 106), (141, 110), (144, 106)], 1.5, MID)
+    art.line([(203, 110), (206, 106), (209, 110)], 1.5, MID)
+    paste(art, line_icon('BATTERY', MID), 26, 257)
+    paste(art, line_icon('HEART', MID), 65, 299)
+    label(art, 'BPM', 74, 349)
+    paste(art, line_icon('CAL', MID), 307, 299)
+    label(art, 'KCAL', 316, 349)
+    paste(art, line_icon('STEP', MID), 186, 322)
+    art.line([(163, 371), (227, 371)], 1, LINE)
+    for item in LAYOUT['status']:
+        # The phone is normally connected; its warning image covers this one.
+        connected = item['src'] == 'phone-off'
+        paste(art, line_icon('phone' if connected else item['src'], MID if connected else SLEEP_FAINT), item['x'], item['y'])
+    return art
+
+
+def status_image(name):
+    art = Art(18, 18, black=True)  # Opaque: hides the icon in the dial image.
+    paste(art, line_icon(name, WHITE), 0, 0)
+    return art
+
+
+def preview(asleep):
+    """10:09:36 on Friday 9 July with sample data."""
+    art = draw_dial(asleep)
+    ink = SLEEP if asleep else WHITE
+    time, date = LAYOUT['time'], LAYOUT['date']
+    for part, text in [('hour', '10'), ('minute', '09')]+([] if asleep else [('second', '36')]):
+        font = FONTS[time[part]['font']]
+        place_text(art, font, text, time[part]['x'], time[part]['y'], 2*font.cell, 'left', MID if part == 'second' else ink)
+    paste(art, period_image('AM', asleep), time['period']['x'], time['period']['y'])
+    paste(art, strip(4, asleep), date['week']['x'], date['week']['y'])
+    place_text(art, FONTS['medium'], '09', date['day']['x'], date['day']['y'], 24, 'left', ink)
+    paste(art, month(6, asleep), date['month']['x'], date['month']['y'])
+    for item in LAYOUT['readouts']:
+        if asleep and 'aod' not in item: continue
+        item = {**item, **item['aod']} if asleep else item
+        place_text(art, FONTS[item['font']], item['sample'], item['x'], item['y'], item['w'], item['align'], ink)
+    if asleep: return art.finish()
+    paste(art, segment_bar(6, on=WHITE, off=LINE, **BAR), LAYOUT['battery']['x'], LAYOUT['battery']['y'])
+    sun = LAYOUT['sun']
+    for name, text in [('sunrise', '0639'), ('sunset', '1820')]:
+        for i, digit in enumerate(text):
+            paste(art, FONTS['small'].digit(digit, WHITE),
+                  sun[name]['x']+i*sun['digitWidth']+(sun['colonWidth'] if i > 1 else 0), sun[name]['y'])
+    paste(art, make_weather_icon('partly-cloudy', **WEATHER), LAYOUT['weather']['iconX'], LAYOUT['weather']['iconY'])
+    ring(art, .82)
+    paste(art, status_image('alarm'), LAYOUT['status'][0]['x'], LAYOUT['status'][0]['y'])
+    image = art.finish()
+    image.paste(moon_art(11, **MOON).finish(), LAYOUT['moon']['x'], LAYOUT['moon']['y'])
+    return image
+
+
+def ring(art, level):
+    r = LAYOUT['ring']
+    for share, color in ((1, (36, 39, 44, 255)), (level, WHITE)):
+        steps = round(240*share)
+        art.line([(r['x']+r['radius']*math.sin(2*math.pi*i/240), r['y']-r['radius']*math.cos(2*math.pi*i/240))
+                  for i in range(steps+1)], r['width'], color)
+
+
+def period_image(text, asleep):
+    art = Art(36, 18)
+    art.text(text, 1, 2, 13, SLEEP if asleep else MID, weight=600)
+    return art
+
+
+def strip(today, asleep):
+    return week_strip(today, ink=SLEEP if asleep else BLACK, muted=SLEEP_FAINT if asleep else FAINT,
+                      pill=None if asleep else WHITE, **WEEK)
+
+
+def month(index, asleep):
+    return month_image(MONTHS[index], 13, 42, 21, SLEEP if asleep else MID)
+
+
+def generate(images, artifacts):
+    out = images/'analog'
+    save_common(out)
+    for asleep, suffix, name in ((False, '', 'awake'), (True, '-sleep', 'sleep')):
+        ink = SLEEP if asleep else WHITE
+        draw_dial(asleep).save(out/f'dial-{name}.png')
+        for font, style in FONTS.items():
+            if asleep and font == 'seconds': continue
+            style.save(out, font+suffix, MID if font == 'seconds' else ink, MARKS if font in ('large', 'medium', 'small') else ())
+        for i in range(12): month(i, asleep).save(out/f'month{suffix}/{i+1}.png')
+        for i in range(7): strip(i, asleep).save(out/f'week-strip{suffix}/{i+1}.png')
+        for text in ('AM', 'PM'): period_image(text, asleep).save(out/f'{text.lower()}{suffix}.png')
+    for lit in range(11): segment_bar(lit, on=WHITE, off=LINE, **BAR).save(out/f'battery-bar/{lit}.png')
+    for item in LAYOUT['status']: status_image(item['src']).save(out/f'status/{item["src"]}.png')
+    save_weather_icons(out, **WEATHER)
+    save_moons(out, **MOON)
+    return preview(False), preview(True)

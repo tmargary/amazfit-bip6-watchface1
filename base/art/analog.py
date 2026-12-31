@@ -121,7 +121,7 @@ def hand_preview(art, kind, angle, asleep, hand=draw_hand):
     art.canvas.paste(layer.canvas,0,0)
 
 
-def make_weather_icon(name):
+def make_weather_icon(name, size=(26,22), mono=False):
     icon=Art(28,24)
     cloud=(200,214,227,255)
     blue=(118,189,241,255)
@@ -165,12 +165,16 @@ def make_weather_icon(name):
                 icon.line([(16,15),(12,19),(17,19),(13,23)],1.8,gold)
             if name == 'fog':
                 for y in (19,23): icon.line([(5,y),(23,y)],1.2,cloud)
-    return icon.resized(26,22)
+    if mono:
+        data=icon.canvas.data
+        for p in range(0,len(data),4):
+            if data[p+3]: data[p:p+3]=bytes([round(.3*data[p]+.59*data[p+1]+.11*data[p+2])])*3
+    return icon.resized(*size)
 
 
-def make_icon(name):
+def make_icon(name, color=None):
     icon = Art(18,16)
-    color = ICON_COLORS[name]
+    color = color or ICON_COLORS[name]
     if name == 'DATE':
         icon.line([(3,3),(15,3),(15,14),(3,14),(3,3)],1.3,color)
         icon.line([(3,6),(15,6)],1.2,color)
@@ -344,9 +348,9 @@ def save_icons(out, names=('DATE','STEP','BATTERY','WEATHER_CURRENT','HEART','CA
         make_icon(name).save(out/f'icons/{name}.png')
 
 
-def save_weather_icons(out):
+def save_weather_icons(out, **style):
     for name in WEATHER_NAMES:
-        make_weather_icon(name).save(out/f'weather/{name}.png')
+        make_weather_icon(name, **style).save(out/f'weather/{name}.png')
 
 
 def weather_sheet():

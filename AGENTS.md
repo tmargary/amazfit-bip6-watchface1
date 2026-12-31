@@ -33,6 +33,13 @@ The repository holds several faces sharing one base. See README.md for commands.
 - Hand styles live in base/art/hands.py and share HAND_SIZES, so a face switches style by
   name without changing its layout. `npm run hands <face>` draws them all on that face,
   if its art.py has hand_sheet(). Add new styles there, not in a face.
+- slate: digital.js and readouts.js hold native time, date and TEXT_IMG numbers; panel.py
+  draws their fonts and icons. Its config.js layout is strict JSON because art.py reads it.
+  Original layout; the user's reference was a paid face, so do not copy that design.
+  invalid_image/dot_image follow Zepp's samples. TEXT_IMG with ONAL_AOD needs a watch test.
+- Soft edges of very dark colors fail the package audit; draw those images on opaque black.
+- zodiac.py has real star data. The period follows the usual calendar dates, not the sun's
+  astronomical position. The user asked for the constellation, not the sign's symbol.
 - Dates in AOD use createAodDayWeekday() (native IMG_DATE/IMG_WEEK, Monday first, verified
   from the color-world sample images); JavaScript dates would go stale overnight.
 - Ray dial (rays): tapers, markers and rays are in base/art/rays.py,
