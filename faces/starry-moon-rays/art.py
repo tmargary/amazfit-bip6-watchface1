@@ -2,12 +2,11 @@
 the seconds. Deliberately sparse: brightness is reserved for the hands."""
 import math
 from pathlib import Path
-import random
 import re
 
 from analog import Art, clock_preview, save_clock, save_digits, save_weekdays
 from canvas import Canvas
-from night import limit_colors, moon_art, paint_stars, save_moons, save_twinkles, twinkle_star
+from night import limit_colors, moon_art, paint_corona, paint_stars, save_moons, save_twinkles, twinkle_star
 from smooth import SmoothArt
 
 CONFIG = (Path(__file__).parent/'config.js').read_text(encoding='utf-8')
@@ -39,22 +38,7 @@ def hour_dots(x, y):
 
 def draw_night(art, x, y, asleep):
     if not asleep:
-        # Moonlight: a soft glow plus thin beams of uneven length and strength.
-        rng = random.Random(4)
-        for py in range(art.h):
-            for px in range(art.w):
-                distance = math.hypot(px+.5-x, py+.5-y)
-                near = math.exp(-max(0, distance-MOON_RADIUS)/16)
-                far = math.exp(-(distance/135)**2)
-                noise = rng.random()-.5
-                art.data[py*art.w+px] = (*(max(0, c+noise) for c in (
-                    16*near+5*far, 20*near+7*far, 38*near+19*far)), 1.0)
-        for i in range(72):
-            angle = (i+rng.uniform(-.3, .3))*math.pi/36
-            length, strength = rng.uniform(45, 125), rng.uniform(.05, .17)
-            points = [(x+d*math.sin(angle), y-d*math.cos(angle), w)
-                      for d, w in ((MOON_RADIUS+1, 1.4), (MOON_RADIUS+length, 2.2))]
-            art.stroke(points, (150, 172, 225), lambda t: strength*(1-t)**1.5)
+        paint_corona(art, x, y, MOON_RADIUS, strength=1.5)
         paint_stars(art, 85, clear=[(x, y, 100), (x, 352, 46), *((sx, sy, 12) for sx, sy in TWINKLERS),
                                      *((px, py, 16) for px, py in hour_dots(x, y))])
     for i, (px, py) in enumerate(hour_dots(x, y)):

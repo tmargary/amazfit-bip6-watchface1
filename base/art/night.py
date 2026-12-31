@@ -50,6 +50,40 @@ def paint_sky(art, seed=6):
                 (5+13*band)*fade, (8+13*band)*fade, (24+30*band)*fade)), 1.0)
 
 
+def paint_corona(art, x, y, radius, seed=9, strength=1):
+    """Light around a dark moon, like a solar corona: no lines, only a continuous
+    glow whose reach varies with direction and drifts sideways as it fades."""
+    rng = random.Random(seed)
+    size = 4096
+
+    def ripple(low, high, count):
+        """Smooth random function of direction, scaled to 0..1."""
+        waves = [(rng.randint(low, high), rng.uniform(0, 2*math.pi), rng.uniform(.5, 1)) for _ in range(count)]
+        table = [sum(a*math.cos(k*2*math.pi*i/size+p) for k, p, a in waves) for i in range(size)]
+        bottom, top = min(table), max(table)
+        return [(value-bottom)/(top-bottom) for value in table]
+    broad, streams, wisps, drift = ripple(2, 5, 4), ripple(6, 17, 9), ripple(22, 48, 14), ripple(2, 7, 5)
+    for py in range(art.h):
+        for px in range(art.w):
+            dx, dy = px+.5-x, py+.5-y
+            distance = math.hypot(dx, dy)
+            out = max(0, distance-radius)
+            turn = math.atan2(dy, dx)/(2*math.pi)*size
+            # Curl: outer light is offset from the direction it left the rim.
+            turn += (drift[int(turn) % size]-.5)*size*.075*math.log(1+out/40)
+            a, b, c = (table[int(turn) % size] for table in (broad, streams, wisps))
+            reach = 13+30*a*a+52*(.35+.65*a)*b**2.2
+            streamer = math.exp(-out/reach)
+            # Fine texture appears just off the rim and dissolves with distance.
+            texture = 1-.30*(1-c)*min(1, out/10)*math.exp(-out/70)
+            inner = math.exp(-out/7)
+            halo = math.exp(-(out/115)**1.4)
+            light = [strength*(20*inner+30*streamer*texture*w+h*halo)
+                     for w, h in ((.62, 3), (.78, 4.5), (1.45, 13))]
+            noise = rng.random()-.5  # Dither: hides steps between dark blues.
+            art.data[py*art.w+px] = (*(max(0, value+noise) for value in light), 1.0)
+
+
 def paint_stars(art, count=230, clear=(), seed=11):
     """Scattered stars, denser along the band. clear: (x, y, radius) kept empty."""
     rng = random.Random(seed)
