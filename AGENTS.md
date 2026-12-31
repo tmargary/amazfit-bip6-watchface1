@@ -25,7 +25,9 @@ The repository holds several faces sharing one base. See README.md for commands.
   phase from the date (tested against published times) and twinkle.js swaps small
   star images on its own awake-only ticker. Packaged images are palettized to 256
   colors, so colorful opaque dials should pass limit_colors() first.
-- Ray dial (rays, starry-moon-rays): tapers, markers and rays are in base/art/rays.py,
+- starry-moon-rays direction (user, 2026-12-31): mysterious and minimal. Keep it sparse
+  and dark; reserve brightness for the hands. It has its own dial, hands and layout.
+- Ray dial (rays): tapers, markers and rays are in base/art/rays.py,
   positions in base/runtime/ray-layout.js. The weekday
   comes from the local Date because IMG_WEEK's array order is undocumented.
 

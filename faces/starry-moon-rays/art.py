@@ -1,54 +1,111 @@
-"""Starry Moon Rays: the shared ray dial over a night sky, with moon phase."""
+"""Starry Moon Rays: a dim moon at the center, faint moonlight, and a comet for
+the seconds. Deliberately sparse: brightness is reserved for the hands."""
+import math
 from pathlib import Path
+import random
 import re
 
+from analog import Art, clock_preview, save_clock, save_digits, save_weekdays
 from canvas import Canvas
-from night import (limit_colors, moon_art, paint_sky, paint_stars, save_moons, save_twinkles,
-                   twinkle_star)
-from rays import draw_date, draw_dial, ray_preview, save_ray_clock
+from night import limit_colors, moon_art, paint_stars, save_moons, save_twinkles, twinkle_star
 from smooth import SmoothArt
 
 CONFIG = (Path(__file__).parent/'config.js').read_text(encoding='utf-8')
 MOON = tuple(map(int, re.search(r'moonPosition = \{ x: (\d+), y: (\d+)', CONFIG).groups()))
 TWINKLERS = [tuple(map(int, pair)) for pair in
              re.findall(r'\[(\d+), (\d+)\]', CONFIG[CONFIG.index('twinklers ='):])]
-DATE_INK = (205, 214, 235, 255)
+MOON_RADIUS = 62
+MOON_STYLE = {'radius': MOON_RADIUS, 'size': 132, 'dark': (13, 16, 28), 'bright': (150, 158, 180), 'halo': 0}
+ORBIT = 82  # Comet's distance from the center.
+GOLD = (255, 206, 138)
+SILVER = (232, 236, 244)
+DIM = (143, 147, 146)
+DATE_INK = (128, 138, 165, 255)
+# (width, height, pivot x, pivot y); pivots must match layout.hands in config.js.
+HANDS = {'hour': (15, 126, 7, 116), 'minute': (15, 168, 7, 158), 'second': (52, 92, 9, 92)}
+TAPERS = {'hour': [(0, 4.2), (30, 5), (111, 4.4)], 'minute': [(0, 3.4), (30, 3.8), (153, 3)]}
 
 
-def ray_start(i):
-    if abs(i-30) <= 2: return 146             # Below the date.
-    if min(i, 60-i) <= 3: return 138          # Above the moon.
-    return 82
+def draw_night(art, x, y, asleep):
+    if not asleep:
+        # Moonlight: a soft glow plus thin beams of uneven length and strength.
+        rng = random.Random(4)
+        for py in range(art.h):
+            for px in range(art.w):
+                distance = math.hypot(px+.5-x, py+.5-y)
+                near = math.exp(-max(0, distance-MOON_RADIUS)/16)
+                far = math.exp(-(distance/135)**2)
+                noise = rng.random()-.5
+                art.data[py*art.w+px] = (*(max(0, c+noise) for c in (
+                    16*near+5*far, 20*near+7*far, 38*near+19*far)), 1.0)
+        for i in range(72):
+            angle = (i+rng.uniform(-.3, .3))*math.pi/36
+            length, strength = rng.uniform(45, 125), rng.uniform(.05, .17)
+            points = [(x+d*math.sin(angle), y-d*math.cos(angle), w)
+                      for d, w in ((MOON_RADIUS+1, 1.4), (MOON_RADIUS+length, 2.2))]
+            art.stroke(points, (150, 172, 225), lambda t: strength*(1-t)**1.5)
+        paint_stars(art, 85, clear=[(x, y, 100), (x, 352, 46), *((sx, sy, 12) for sx, sy in TWINKLERS)])
+    for i in range(12):
+        # Tiny hour dots on a rounded-square track; the quarters are a little larger.
+        angle = i*math.pi/6
+        dx, dy = math.sin(angle), -math.cos(angle)
+        reach = (abs(dx/170)**4+abs(dy/200)**4)**-.25
+        quarter = i % 3 == 0
+        shade = (82, 85, 90) if asleep else (190, 200, 222) if quarter else (112, 120, 145)
+        art.circle(x+dx*reach, y+dy*reach, 2.1 if quarter else 1.4, shade)
+    if not asleep: limit_colors(art)
 
 
-def draw_night_dial(art, x, y, asleep):
-    if asleep:
-        draw_dial(art, x, y, True)
+def draw_hand(art, kind, transform, asleep):
+    if kind == 'second':
+        # The comet's tail curves back along its orbit.
+        for step in range(30, 0, -1):
+            angle = step/30*math.radians(26)
+            fade = (1-step/31)**2
+            px, py = transform(ORBIT*-math.sin(angle), -ORBIT*math.cos(angle))
+            art.stroke([(px, py, .8+2.2*fade)]*2, GOLD, lambda t: .30*fade)
+        px, py = transform(0, -ORBIT)
+        art.stroke([(px, py, 9)]*2, GOLD, lambda t: .16)
+        art.circle(px, py, 2.4, (255, 236, 205))
         return
-    paint_sky(art)
-    paint_stars(art, clear=[(MOON[0]+42, MOON[1]+42, 44), (195, 334, 34),
-                            *((sx, sy, 9) for sx, sy in TWINKLERS)])
-    draw_dial(art, x, y, False, ray_start, .30, (190, 208, 245))
-    limit_colors(art)
+    points = [(*transform(0, -distance), width) for distance, width in TAPERS[kind]]
+    if not asleep:
+        # Dark edge keeps the silver hands clear of a bright moon.
+        art.stroke([(px, py, width+4) for px, py, width in points], (4, 6, 12), lambda t: .55)
+    art.stroke(points, DIM if asleep else SILVER)
 
 
-def dial_with_details(art, x, y, asleep):
-    draw_night_dial(art, x, y, asleep)
-    for i, (sx, sy) in enumerate(TWINKLERS):
-        art.paste(twinkle_star(1 if i % 5 == 0 else .48).finish(), sx-7, sy-7)
-    art.paste(moon_art(11).finish(), *MOON)
-    draw_date(art, DATE_INK)
+def draw_hub(art, x, y, asleep):
+    art.circle(x, y, 3.6, DIM if asleep else SILVER)
+    art.circle(x, y, 1.4, (0, 0, 0) if asleep else (8, 10, 18))
+
+
+def night_preview(index):
+    def dial(art, x, y, asleep):
+        draw_night(art, x, y, asleep)
+        for i, (sx, sy) in enumerate(TWINKLERS):
+            art.paste(twinkle_star(1 if i == 1 else .48).finish(), sx-7, sy-7)
+        art.paste(moon_art(index, **MOON_STYLE).finish(), *MOON)
+        for text, right in [('THU', 196), ('08', 221)]:
+            label = Art(50, 16)
+            label.text(text, 50, 0, 10, DATE_INK, align='right', weight=500)
+            art.paste(label.finish(), right-50, 346)
+    return clock_preview(False, dial, draw_hand, draw_hub, SmoothArt).finish()
 
 
 def generate(images, artifacts):
     """Write images/ and return the (awake, AOD) design previews."""
     out = images/'analog'
     Canvas(1, 1).save(out/'tap.png')
-    save_ray_clock(out, draw_night_dial, DATE_INK)
-    save_moons(out)
+    save_clock(out, draw_night, draw_hand, draw_hub, hands=HANDS, dial_size=(390, 450),
+               surface=SmoothArt, opaque=True)
+    save_digits(out, 'date', 10, 10, 16, DATE_INK, weight=500)
+    save_weekdays(out, 10, 44, 16, DATE_INK, align='right')
+    save_moons(out, **MOON_STYLE)
     save_twinkles(out)
-    sheet = SmoothArt(10*88+4, 3*88+4, black=True)
-    for index in range(30):
-        sheet.paste(moon_art(index).finish(), 4+index % 10*88, 4+index//10*88)
+    # The face near new moon, at a crescent and at full moon.
+    sheet = Canvas(3*400+10, 470, (10, 12, 12, 255))
+    awake = night_preview(11)
+    for i, index in enumerate((0, 4, 15)): sheet.paste(night_preview(index), 10+i*400, 10)
     sheet.save(artifacts/'moon-phases.png')
-    return ray_preview(False, dial_with_details), ray_preview(True, draw_night_dial)
+    return awake, clock_preview(True, draw_night, draw_hand, draw_hub, SmoothArt).finish()

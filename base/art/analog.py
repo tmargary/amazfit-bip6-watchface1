@@ -386,14 +386,14 @@ def save_arcs(out, arcs=ARCS):
         gradient.save(out/f'gradient-{index}.png')
 
 
-def save_weekdays(out, size, w, h, color=INK, weight=500):
+def save_weekdays(out, size, w, h, color=INK, weight=500, align='center'):
     """week/0.png is Sunday, matching Date.getDay()."""
     for i,name in enumerate(['SUN','MON','TUE','WED','THU','FRI','SAT']):
         art=Art(w,h)
         rendered=rasterize(name,size,color,SCALE,weight=weight)
         if rendered.w>w*SCALE or rendered.h>(h-2*GLYPH_PAD)*SCALE:
             raise ValueError(f'{name} exceeds its cell')
-        art.canvas.paste(rendered,(w*SCALE-rendered.w)//2,GLYPH_PAD*SCALE)
+        art.canvas.paste(rendered,(w*SCALE-rendered.w)//(1 if align=='right' else 2),GLYPH_PAD*SCALE)
         art.save(out/f'week/{i}.png')
 
 

@@ -95,7 +95,7 @@ MARIA = [(-.32, -.42, .30, .34), (.20, -.38, .20, .30), (.40, -.16, .22, .34), (
 RAYS = [(-.10, .66, .09), (-.36, .02, .06), (.34, .52, .06)]  # Bright craters.
 
 
-def moon_art(index, count=30, radius=33, size=84):
+def moon_art(index, count=30, radius=33, size=84, dark=(26, 31, 50), bright=(246, 240, 224), halo=.20):
     """Phase image: 0 is new, count/2 full, lit on the right while waxing."""
     art = SmoothArt(size, size)
     angle = 2*math.pi*index/count
@@ -106,8 +106,8 @@ def moon_art(index, count=30, radius=33, size=84):
             distance = math.hypot(u, v)
             if distance > 1:
                 # Faint halo, stronger when more of the moon is lit.
-                halo = .20*lit_share*max(0, 1-(distance-1)*radius/8)**2
-                if halo > .01: art.blend(x, y, (150, 175, 225), halo)
+                glow = halo*lit_share*max(0, 1-(distance-1)*radius/8)**2
+                if glow > .01: art.blend(x, y, (150, 175, 225), glow)
             cover = max(0, min(1, (1-distance)*radius/1.5+.5))
             if not cover: continue
             z = math.sqrt(max(0, 1-min(1, distance)**2))
@@ -121,15 +121,14 @@ def moon_art(index, count=30, radius=33, size=84):
             light = t*t*(3-2*t)
             tone = max(0, min(1.05, tone))
             # Dark side keeps a little earthshine, so the disk stays readable.
-            color = [min(255, dark*tone*(1-light)+bright*tone*light)
-                     for dark, bright in zip((26, 31, 50), (246, 240, 224))]
+            color = [min(255, low*tone*(1-light)+high*tone*light) for low, high in zip(dark, bright)]
             art.blend(x, y, color, cover)
     return art
 
 
-def save_moons(out, count=30):
+def save_moons(out, count=30, **style):
     for index in range(count):
-        moon_art(index, count).save(out/f'moon/{index}.png')
+        moon_art(index, count, **style).save(out/f'moon/{index}.png')
 
 
 def save_twinkles(out):
