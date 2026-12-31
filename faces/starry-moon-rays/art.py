@@ -9,11 +9,14 @@ from canvas import Canvas
 from hands import HAND_SIZES, HAND_STYLES, no_hub, styled_hand
 from night import limit_colors, moon_art, paint_corona, paint_stars, save_moons, save_twinkles, twinkle_star
 from smooth import SmoothArt
+from zodiac import ZODIAC, constellation_art, save_zodiac
 
 CONFIG = (Path(__file__).parent/'config.js').read_text(encoding='utf-8')
 MOON = tuple(map(int, re.search(r'moonPosition = \{ x: (\d+), y: (\d+)', CONFIG).groups()))
 TWINKLERS = [tuple(map(int, pair)) for pair in
              re.findall(r'\[(\d+), (\d+)\]', CONFIG[CONFIG.index('twinklers ='):])]
+ZODIAC_AT = tuple(map(int, re.search(r'zodiacPosition = \{ x: (\d+), y: (\d+)', CONFIG).groups()))
+ZODIAC_SIZE = (130, 100)
 MOON_RADIUS = 62
 MOON_STYLE = {'radius': MOON_RADIUS, 'size': 132, 'dark': (13, 16, 28), 'bright': (150, 158, 180), 'halo': 0}
 ORBIT = 82  # Comet's distance from the center.
@@ -38,7 +41,7 @@ def hour_dots(x, y):
 def draw_night(art, x, y, asleep):
     if not asleep:
         paint_corona(art, x, y, MOON_RADIUS, strength=1.5)
-        paint_stars(art, 85, clear=[(x, y, 100), (x, 352, 46), *((sx, sy, 12) for sx, sy in TWINKLERS),
+        paint_stars(art, 85, clear=[(x, y, 100), (x, 94, 66), (x, 352, 46), *((sx, sy, 12) for sx, sy in TWINKLERS),
                                      *((px, py, 16) for px, py in hour_dots(x, y))])
     for i, (px, py) in enumerate(hour_dots(x, y)):
         quarter = i % 3 == 0
@@ -102,11 +105,12 @@ def aod_preview():
     return clock_preview(True, dial, draw_hand, no_hub, SmoothArt).finish()
 
 
-def night_preview(index, cover=None, style=None):
+def night_preview(index, cover=None, style=None, zodiac='Capricornus'):
     def dial(art, x, y, asleep):
         draw_night(art, x, y, asleep)
         for i, (sx, sy) in enumerate(TWINKLERS):
             art.paste(twinkle_star(1 if i == 1 else .48).finish(), sx-7, sy-7)
+        art.paste(constellation_art(zodiac, *ZODIAC_SIZE).finish(), *ZODIAC_AT)
         art.paste(moon_art(index, **MOON_STYLE).finish(), *MOON)
         if cover: art.paste(cover, 0, 0)
         draw_date(art, DATE_INK)
@@ -160,6 +164,15 @@ def generate(images, artifacts):
     save_weekdays(out, 13, 58, 18, AOD_DATE_INK, align='right', folder='week-sleep')
     save_moons(out, **MOON_STYLE)
     save_twinkles(out)
+    save_zodiac(out, *ZODIAC_SIZE)
+    chart = SmoothArt(6*150, 2*150, black=True)
+    for i, name in enumerate(ZODIAC):
+        left, top = i % 6*150+10, i//6*150+8
+        chart.paste(constellation_art(name, *ZODIAC_SIZE).finish(), left, top)
+        label = Art(130, 20)
+        label.text(name, 65, 2, 10, (128, 138, 165, 255), align='center')
+        chart.paste(label.finish(), left, top+112)
+    chart.finish().save(artifacts/'zodiac.png')
     covers = [reveal_frame(i/REVEAL_FRAMES) for i in range(REVEAL_FRAMES)]
     for i, cover in enumerate(covers): cover.save(out/f'reveal/{i}.png')
     strip = Canvas(5*400+10, 470, (10, 12, 12, 255))

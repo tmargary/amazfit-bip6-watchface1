@@ -50,6 +50,10 @@ reveal.pause(); assert.equal(frameShown(), 0); screen = 'AOD'; reveal.resume(); 
 screen = 'WATCHFACE'; reveal.resume(); play(300)
 reveal.pause(); reveal.resume(); now += 200; [...timers.values()].forEach(tick => tick()); reveal.pause(); reveal.resume(); play(40)
 for (let i = 0; i < ctx.revealFrames; i++) assert(fs.existsSync(path.join(__dirname, `assets/images/analog/reveal/${i}.png`)))
+// Zodiac periods, including both sides of each month and New Year.
+const zodiac = [[3, 20, 11], [3, 21, 0], [4, 19, 0], [4, 20, 1], [8, 22, 4], [12, 21, 8], [12, 22, 9], [12, 31, 9], [1, 1, 9], [1, 19, 9], [1, 20, 10], [2, 18, 10], [2, 29, 11]]
+for (const [month, day, index] of zodiac) assert.equal(ctx.zodiacIndex(month, day), index, `${month}/${day}`)
+for (let i = 0; i < 12; i++) assert(fs.existsSync(path.join(__dirname, `assets/images/analog/zodiac/${i}.png`)))
 // Star fades: no visible jumps, full range used, and little work per tick.
 const seen = new Set()
 let changes = 0, ticks = 0

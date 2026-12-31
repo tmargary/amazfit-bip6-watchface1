@@ -1,5 +1,6 @@
 export const config = {
   twinkle: true,
+  zodiac: true, // constellation of the current zodiac period, above the moon
   wakeAnimation: true, // moonlight spreads from behind the moon on wake
   southernHemisphere: false // true mirrors the moon, as seen south of the equator
 }
@@ -11,6 +12,9 @@ export const layout = {
   date: { weekX: 140, weekY: 342, dayX: 205, dayY: 342, digitWidth: 12 },
   dateTap: { x: 142, y: 326, w: 106, h: 50 }
 }
+
+// Top-left corner of the 130 x 100 constellation image.
+export const zodiacPosition = { x: 130, y: 44 }
 
 // Images in reveal/; must match REVEAL_FRAMES in art.py.
 export const revealFrames = 16

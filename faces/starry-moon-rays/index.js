@@ -1,10 +1,11 @@
-import { config, layout, moonPosition, revealFrames, twinklers } from './config'
+import { config, layout, moonPosition, revealFrames, twinklers, zodiacPosition } from './config'
 import { createFace } from '../../base/runtime/face'
 import { createClock, createDial, createHands } from '../../base/runtime/clock'
 import { createAodDayWeekday, createDayWeekday } from '../../base/runtime/date'
 import { createMoon } from '../../base/runtime/moon'
 import { createReveal } from '../../base/runtime/reveal'
 import { createTwinkle } from '../../base/runtime/twinkle'
+import { createZodiac } from '../../base/runtime/zodiac'
 import { createCalendarButton } from '../../base/runtime/shortcuts'
 
 WatchFace(createFace({
@@ -15,6 +16,7 @@ WatchFace(createFace({
     // below the hands.
     createDial(layout, false)
     if (config.twinkle) face.optional('twinkle', () => face.driver(createTwinkle(twinklers)))
+    if (config.zodiac) face.optional('zodiac', () => face.onRefresh(createZodiac(zodiacPosition.x, zodiacPosition.y)))
     face.optional('moon', () => face.onRefresh(createMoon(moonPosition.x, moonPosition.y, config.southernHemisphere)))
     if (config.wakeAnimation) face.optional('reveal', () => face.driver(createReveal(revealFrames)))
     face.optional('date', () => face.onRefresh(createDayWeekday(layout.date)))
