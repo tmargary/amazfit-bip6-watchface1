@@ -50,7 +50,7 @@ ZODIAC = {
 }
 
 
-def constellation_art(name, w, h, margin=9, line=(92, 108, 158), light=1):
+def constellation_art(name, w, h, margin=9, line=(92, 108, 158), light=1, width=1.1, opacity=.55, size=1):
     """Fitted into w x h: brighter stars are larger, joined by faint lines."""
     stars, lines = ZODIAC[name]
     xs, ys = [s[0] for s in stars], [s[1] for s in stars]
@@ -62,11 +62,11 @@ def constellation_art(name, w, h, margin=9, line=(92, 108, 158), light=1):
         length = math.hypot(x2-x1, y2-y1)
         if length < 10: continue
         gap = 4/length  # Lines stop just short of the stars.
-        ends = [(x1+(x2-x1)*t, y1+(y2-y1)*t, 1.1) for t in (gap, 1-gap)]
-        art.stroke(ends, line, lambda t: .55*light)
+        ends = [(x1+(x2-x1)*t, y1+(y2-y1)*t, width) for t in (gap, 1-gap)]
+        art.stroke(ends, line, lambda t: opacity*light)
     for (x, y), (_, _, magnitude) in zip(place, stars):
         bright = max(0, min(1, (5-magnitude)/4))
-        star(art, x, y, 1+.7*bright, (.72+.28*bright)*light, (226, 235, 255))
+        star(art, x, y, (1+.7*bright)*size, (.72+.28*bright)*light, (226, 235, 255))
     return art
 
 

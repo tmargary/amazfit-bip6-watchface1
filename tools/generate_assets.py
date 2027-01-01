@@ -20,6 +20,7 @@ def main(face, only_hands=False):
         if not hasattr(art, 'hand_sheet'): sys.exit(f'faces/{face}/art.py has no hand_sheet()')
         from hands import check_clipping
         check_clipping()
+        check_clipping(1.6)
         art.hand_sheet().save(artifacts/'hand-styles.png')
         print(f'See faces/{face}/artifacts/hand-styles.png')
         return

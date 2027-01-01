@@ -3,7 +3,7 @@
     save_clock(out, dots, styled_hand('leaf'), no_hub, hands=HAND_SIZES, surface=SmoothArt)
 
 All styles share HAND_SIZES, so switching never changes the watch code. A face
-uses hands: { hour: { x: 15, y: 118 }, minute: { x: 15, y: 160 } } in its layout.
+uses hands: { hour: { x: 16, y: 121 }, minute: { x: 16, y: 163 } } in its layout.
 Compare them on a face with: npm run hands <face>
 
 A style is a function (pen, minute) that adds shapes. Shapes use d, the distance
@@ -14,7 +14,7 @@ import math
 from smooth import GAMMA, SOFT, SmoothArt
 
 # (width, height, pivot x, pivot y)
-HAND_SIZES = {'hour': (31, 136, 15, 118), 'minute': (31, 178, 15, 160)}
+HAND_SIZES = {'hour': (33, 142, 16, 121), 'minute': (33, 184, 16, 163)}
 HOUR, MINUTE = 113, 155  # Tip distances.
 
 SILVER = (240, 242, 246)
@@ -36,8 +36,8 @@ def fade(start, end):
 class Pen:
     """Collects shapes, then draws a dark edge below them all. depth(d, s) is
     the distance inside the shape, negative outside."""
-    def __init__(self):
-        self.shapes = []
+    def __init__(self, bold=0):
+        self.shapes, self.bold = [], bold
 
     def add(self, depth, box, left=SILVER, right=None, opacity=None, edge=True, dim=1):
         self.shapes.append((depth, box, left, right or left, opacity, edge, dim))
@@ -59,6 +59,7 @@ class Pen:
         self.add(lambda d, s: radius-math.hypot(d-at, s-side), (at-radius, at+radius, radius+abs(side)), **style)
 
     def ring(self, at, outer, inner, **style):
+        outer, inner = outer+self.bold, inner+self.bold  # Keeps the hole open.
         def depth(d, s):
             r = math.hypot(d-at, s)
             return min(outer-r, r-inner)
@@ -75,13 +76,13 @@ class Pen:
             return min(radius-math.hypot(d-at, s), math.hypot(d-at-shift, s)-bite)
         self.add(depth, (at-radius, at+radius, radius), **style)
 
-    def draw(self, art, transform, asleep):
+    def draw(self, art, transform, asleep, sleep_color=DIM):
         if not asleep:
             for depth, box, _, _, opacity, edge, _ in self.shapes:
-                if edge: self.paint(art, transform, depth, box, EDGE, EDGE, opacity, .7, 2)
+                if edge: self.paint(art, transform, depth, box, EDGE, EDGE, opacity, .7, 2+self.bold)
         for depth, box, left, right, opacity, _, dim in self.shapes:
-            if asleep: left = right = tuple(round(c*dim) for c in DIM)
-            self.paint(art, transform, depth, box, left, right, opacity, 1, 0)
+            if asleep: left = right = tuple(round(c*dim) for c in sleep_color)
+            self.paint(art, transform, depth, box, left, right, opacity, 1, self.bold)
 
     @staticmethod
     def paint(art, transform, depth, box, left, right, opacity, strength, grow):
@@ -139,9 +140,10 @@ def breguet(pen, minute):
     """Classic slim hands with an open circle before the tip."""
     at, outer, inner = (118, 5.6, 3.5) if minute else (78, 7.6, 4.9)
     tip = MINUTE if minute else HOUR
-    pen.profile([(0, 1.7), (at-outer+1, 1.3)] if minute else [(0, 2.2), (at-outer+1, 1.7)])
+    rim = outer+pen.bold+.4  # Stem and tip end in the ring, not in its hole.
+    pen.profile([(0, 1.7), (at-rim, 1.3)] if minute else [(0, 2.2), (at-rim, 1.7)])
     pen.ring(at, outer, inner)
-    pen.profile([(at+outer-1, 1.8), (tip, .4)] if minute else [(at+outer-1, 2.6), (tip, .5)])
+    pen.profile([(at+rim, 1.8), (tip, .4)] if minute else [(at+rim, 2.6), (tip, .5)])
     pen.disc(0, 4.4)
 
 
@@ -185,28 +187,29 @@ HAND_STYLES = {style.__name__: style for style in (
     blade, needle, baton, skeleton, crescent, breguet, leaf, dauphine, arrow, trail, lume)}
 
 
-def styled_hand(name, second=None):
+def styled_hand(name, second=None, bold=0, sleep_color=DIM):
     """Drawing function for save_clock() and clock_preview(). second draws the
-    seconds hand: (art, transform)."""
+    seconds hand: (art, transform). bold thickens every stroke by that many pixels
+    per side, up to 1.6; sleep_color is the always-on color."""
     style = HAND_STYLES[name]
 
     def draw(art, kind, transform, asleep):
         if kind == 'second':
             if second: second(art, transform)
             return
-        pen = Pen()
+        pen = Pen(bold)
         style(pen, kind == 'minute')
-        pen.draw(art, transform, asleep)
+        pen.draw(art, transform, asleep, sleep_color)
     return draw
 
 
-def check_clipping():
+def check_clipping(bold=0):
     """Fail if a style reaches the border of its image, where it would be cut."""
     for name in HAND_STYLES:
         for kind, (w, h, px, py) in HAND_SIZES.items():
             for asleep in (False, True):
                 art = SmoothArt(w, h)
-                styled_hand(name)(art, kind, lambda x, y: (px+x, py+y), asleep)
+                styled_hand(name, bold=bold)(art, kind, lambda x, y: (px+x, py+y), asleep)
                 edge = max(art.data[y*w+x][3] for y in range(h) for x in range(w)
                            if x in (0, w-1) or y in (0, h-1))
                 if edge > .02: raise ValueError(f'{name} {kind} hand is clipped by its image')

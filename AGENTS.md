@@ -27,6 +27,8 @@ The repository holds several faces sharing one base. See README.md for commands.
   colors, so colorful opaque dials should pass limit_colors() first.
 - starry-moon-rays direction (user, 2026-12-31): mysterious and minimal. Keep it sparse
   and dark; reserve brightness for the hands. It has its own dial, hands and layout.
+  On 2027-01-01 the user asked for more visibility through boldness, in AOD as well: keep
+  thick hands, large dots, a large date and bright AOD grays.
 - reveal.js plays a wake animation with full-screen cover images. pause() covers the face
   and the next resume uncovers it. There is no animation into AOD: the watch switches
   the screen itself and stops JavaScript, so nothing can be drawn in time.

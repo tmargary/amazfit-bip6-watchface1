@@ -8,9 +8,9 @@ export const config = {
 // Sizes and pivots must match art.py.
 export const layout = {
   center: { x: 195, y: 225 }, dial: { x: 0, y: 0 },
-  hands: { hour: { x: 15, y: 118 }, minute: { x: 15, y: 160 }, second: { x: 9, y: 92 } },
-  date: { weekX: 140, weekY: 342, dayX: 205, dayY: 342, digitWidth: 12 },
-  dateTap: { x: 142, y: 326, w: 106, h: 50 }
+  hands: { hour: { x: 16, y: 121 }, minute: { x: 16, y: 163 }, second: { x: 9, y: 92 } },
+  date: { weekX: 122, weekY: 340, dayX: 205, dayY: 340, digitWidth: 15 },
+  dateTap: { x: 138, y: 326, w: 114, h: 50 }
 }
 
 // Top-left corner of the 130 x 100 constellation image.
