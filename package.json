@@ -10,7 +10,8 @@
     "test": "node tools/face.cjs test",
     "build": "node tools/face.cjs build",
     "dev": "node tools/face.cjs dev",
-    "preview": "node tools/face.cjs preview"
+    "preview": "node tools/face.cjs preview",
+    "readme": "node tools/python.cjs tools/readme_art.py"
   },
   "devDependencies": {
     "@zeppos/zeus-cli": "1.10.0"

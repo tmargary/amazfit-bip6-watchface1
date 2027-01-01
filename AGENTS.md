@@ -13,6 +13,8 @@ The repository holds several faces sharing one base. See README.md for commands.
 - Geometry shared by JavaScript and Python must match: defaultHands/layout.hands
   with HANDS, and defaultArcs/layout.arcs with ARCS.
 - Imports must be single-line named imports; tools/project.cjs relies on it.
+- docs/images/ holds the README pictures, drawn by tools/readme_art.py from the generated
+  images. Run `npm run readme` after changing how a face looks.
 - Every face needs a unique appId. Never change an installed face's appId.
 - After a base/ change run `npm run test <face>` for every face.
 - Zepp's PNG converter mangles the soft edges of some colors: (244, 246, 250) became
